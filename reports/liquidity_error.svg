@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="60" y="22" font-size="14" font-weight="600" fill="#1f2933">Spread error by liquidity group</text>
+<line x1="60" x2="620" y1="252.0" y2="252.0" stroke="#e4e7eb"/>
+<text x="54" y="256.0" text-anchor="end" fill="#6b7280">0</text>
+<line x1="60" x2="620" y1="193.7" y2="193.7" stroke="#e4e7eb"/>
+<text x="54" y="197.7" text-anchor="end" fill="#6b7280">5</text>
+<line x1="60" x2="620" y1="135.3" y2="135.3" stroke="#e4e7eb"/>
+<text x="54" y="139.3" text-anchor="end" fill="#6b7280">10</text>
+<line x1="60" x2="620" y1="77.0" y2="77.0" stroke="#e4e7eb"/>
+<text x="54" y="81.0" text-anchor="end" fill="#6b7280">15</text>
+<text x="130.0" y="268" text-anchor="middle" fill="#6b7280">fresh (n=370)</text>
+<text x="270.0" y="268" text-anchor="middle" fill="#6b7280">recent (n=628)</text>
+<text x="410.0" y="268" text-anchor="middle" fill="#6b7280">stale (n=710)</text>
+<text x="550.0" y="268" text-anchor="middle" fill="#6b7280">very_stale (n=265)</text>
+<text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
+<text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">mean absolute error (bp)</text>
+<rect x="88.0" y="137.3" width="84.0" height="114.7" fill="#2f6fdf"/>
+<text x="130.0" y="132.3" text-anchor="middle" fill="#1f2933">9.8</text>
+<rect x="228.0" y="130.4" width="84.0" height="121.6" fill="#2f6fdf"/>
+<text x="270.0" y="125.4" text-anchor="middle" fill="#1f2933">10.4</text>
+<rect x="368.0" y="110.9" width="84.0" height="141.1" fill="#2f6fdf"/>
+<text x="410.0" y="105.9" text-anchor="middle" fill="#1f2933">12.1</text>
+<rect x="508.0" y="67.7" width="84.0" height="184.3" fill="#2f6fdf"/>
+<text x="550.0" y="62.7" text-anchor="middle" fill="#1f2933">15.8</text>
+</svg>

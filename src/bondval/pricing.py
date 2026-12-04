@@ -127,18 +127,25 @@ class CashflowTable:
         b = np.asarray(b)
         s = np.asarray(s, dtype=np.int64)
         target = np.asarray(clean, dtype=float) + self.accrued(b, s)
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            return self._solve(b, s, target, tol, max_iter, on_fail)
+
+    def _solve(self, b, s, target, tol, max_iter, on_fail) -> np.ndarray:
+        # Each row iterates independently and is frozen once converged, so a row's result never
+        # depends on which other rows share the batch (bit-for-bit reproducibility).
         y = np.full(target.shape, 0.08)
         done = np.zeros(target.shape, dtype=bool)
         for _ in range(max_iter):
-            p = self.dirty_price(b, s, y)
-            dp = self.dirty_dprice_dy(b, s, y)
-            step = np.where(dp != 0, (p - target) / np.where(dp == 0, 1, dp), 0.0)
-            y_new = y - step
-            bad = ~np.isfinite(y_new) | (y_new <= -0.99)
-            y = np.where(bad, y, y_new)
-            done = np.abs(step) < tol
-            if done.all():
+            act = np.flatnonzero(~done)
+            if len(act) == 0:
                 break
+            p = self.dirty_price(b[act], s[act], y[act])
+            dp = self.dirty_dprice_dy(b[act], s[act], y[act])
+            step = np.where(dp != 0, (p - target[act]) / np.where(dp == 0, 1, dp), 0.0)
+            y_new = y[act] - step
+            bad = ~np.isfinite(y_new) | (y_new <= -0.99)
+            y[act] = np.where(bad, y[act], y_new)
+            done[act] = (np.abs(step) < tol) & ~bad
         resid = np.abs(self.dirty_price(b, s, y) - target)
         need = ~done | ~np.isfinite(y) | (resid > 1e-8)
         for i in np.flatnonzero(need):

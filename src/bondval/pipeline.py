@@ -213,14 +213,14 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
         fv = fv[(fv["day"] >= sd["c_end"]) & fv["isin"].isin(md.bonds["isin"])]
         val = engine.value(fv["isin"].to_numpy(), fv["day"].to_numpy())
         ys, yp = fv["true_spread_bps"].to_numpy(), fv["true_clean_price"].to_numpy()
-        slo = np.stack([val[f"spread_lo_{int(round(l*100))}"] for l in LEVELS], axis=1)
-        shi = np.stack([val[f"spread_hi_{int(round(l*100))}"] for l in LEVELS], axis=1)
+        slo = np.stack([val[f"spread_lo_{int(round(lev*100))}"] for lev in LEVELS], axis=1)
+        shi = np.stack([val[f"spread_hi_{int(round(lev*100))}"] for lev in LEVELS], axis=1)
         res["fair_value"] = {
             "n": int(len(fv)),
             **point_metrics(ys, val["spread_bps"].to_numpy()),
             "price_mae": float(np.mean(np.abs(val["clean_price"].to_numpy() - yp))),
             "price_rmse": float(np.sqrt(np.mean((val["clean_price"].to_numpy() - yp) ** 2))),
-            **{f"coverage_{int(round(l*100))}": float(np.mean((ys >= slo[:, j]) & (ys <= shi[:, j]))) for j, l in enumerate(LEVELS)},
+            **{f"coverage_{int(round(lev*100))}": float(np.mean((ys >= slo[:, j]) & (ys <= shi[:, j]))) for j, lev in enumerate(LEVELS)},
         }
         fb = {}
         for name, fn in BASELINES.items():

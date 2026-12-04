@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Base image and uv are pinned by digest so the build is byte-for-byte reproducible.
 FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS base
 
@@ -8,8 +7,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_FROZEN=1 \
     OMP_NUM_THREADS=4 \
-    MPLBACKEND=Agg \
-    MPLCONFIGDIR=/tmp/matplotlib \
     PATH="/app/.venv/bin:${PATH}"
 
 # LightGBM's wheel needs the OpenMP runtime, which slim images do not ship.

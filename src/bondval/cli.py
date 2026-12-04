@@ -52,12 +52,12 @@ def cmd_run(args) -> int:
         val.insert(1, "valuation_date", pd.to_datetime(val.pop("day"), unit="D").dt.date)
         val.round(4).to_csv(out / "valuations.csv", index=False)
         md.rejected.to_csv(out / "rejected_rows.csv", index=False)
-        charts = [out / "calibration.png", out / "baselines.png", out / "liquidity.png"]
+        charts = [out / n for n in ("calibration.svg", "baseline_error.svg", "baseline_width.svg", "liquidity_error.svg", "liquidity_coverage.svg")]
         report.calibration_chart(res, charts[0])
-        report.baseline_chart(res, charts[1])
-        report.liquidity_chart(res, charts[2])
+        report.baseline_chart(res, charts[1], charts[2])
+        report.liquidity_chart(res, charts[3], charts[4])
         if "daily" in frames:
-            charts.append(out / "coverage_over_time.png")
+            charts.append(out / "coverage_over_time.svg")
             report.coverage_time_chart(frames["daily"], charts[-1], "Coverage over the test window")
         res["timing_seconds"]["end_to_end"] = round(time.perf_counter() - t0, 2)
         _dump(res, out / "metrics.json")
@@ -152,7 +152,7 @@ def cmd_stress(args) -> int:
                 "post_shock_cov_aci": round(float(post["aci"].mean()), 3),
                 "trading_days_to_recover_85pct_aci": rec,
             })
-            report.coverage_time_chart(daily, out / f"stress_{sc}.png", f"Stress: {sc.replace('_', ' ')}", shock)
+            report.coverage_time_chart(daily, out / f"stress_{sc}.svg", f"Stress: {sc.replace('_', ' ')}", shock)
     _dump(summary, out / "stress_summary.json")
     print(pd.DataFrame(summary).to_string(index=False))
     return 0

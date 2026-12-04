@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="60" y="22" font-size="14" font-weight="600" fill="#1f2933">Coverage of the 90% range by liquidity group</text>
+<line x1="60" x2="620" y1="252.0" y2="252.0" stroke="#e4e7eb"/>
+<text x="54" y="256.0" text-anchor="end" fill="#6b7280">0.5</text>
+<line x1="60" x2="620" y1="209.6" y2="209.6" stroke="#e4e7eb"/>
+<text x="54" y="213.6" text-anchor="end" fill="#6b7280">0.6</text>
+<line x1="60" x2="620" y1="167.2" y2="167.2" stroke="#e4e7eb"/>
+<text x="54" y="171.2" text-anchor="end" fill="#6b7280">0.7</text>
+<line x1="60" x2="620" y1="124.8" y2="124.8" stroke="#e4e7eb"/>
+<text x="54" y="128.8" text-anchor="end" fill="#6b7280">0.8</text>
+<line x1="60" x2="620" y1="82.4" y2="82.4" stroke="#e4e7eb"/>
+<text x="54" y="86.4" text-anchor="end" fill="#6b7280">0.9</text>
+<line x1="60" x2="620" y1="40.0" y2="40.0" stroke="#e4e7eb"/>
+<text x="54" y="44.0" text-anchor="end" fill="#6b7280">1</text>
+<text x="130.0" y="268" text-anchor="middle" fill="#6b7280">fresh (n=370)</text>
+<text x="270.0" y="268" text-anchor="middle" fill="#6b7280">recent (n=628)</text>
+<text x="410.0" y="268" text-anchor="middle" fill="#6b7280">stale (n=710)</text>
+<text x="550.0" y="268" text-anchor="middle" fill="#6b7280">very_stale (n=265)</text>
+<text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
+<text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">observed coverage</text>
+<rect x="88.0" y="92.7" width="84.0" height="159.3" fill="#2f6fdf"/>
+<text x="130.0" y="87.7" text-anchor="middle" fill="#1f2933">0.876</text>
+<rect x="228.0" y="85.2" width="84.0" height="166.8" fill="#2f6fdf"/>
+<text x="270.0" y="80.2" text-anchor="middle" fill="#1f2933">0.893</text>
+<rect x="368.0" y="84.2" width="84.0" height="167.8" fill="#2f6fdf"/>
+<text x="410.0" y="79.2" text-anchor="middle" fill="#1f2933">0.896</text>
+<rect x="508.0" y="68.8" width="84.0" height="183.2" fill="#2f6fdf"/>
+<text x="550.0" y="63.8" text-anchor="middle" fill="#1f2933">0.932</text>
+<line x1="60" x2="620" y1="82.4" y2="82.4" stroke="#1f2933" stroke-dasharray="5 4"/>
+</svg>
