@@ -51,7 +51,10 @@ def interval_metrics(y, y_hat, lo, hi, levels) -> dict:
         out[f"width_{key}_bps"] = float(np.mean(hi[:, j] - lo[:, j]))
         out[f"interval_score_{key}"] = interval_score(y, lo[:, j], hi[:, j], 1 - lev)
     j90 = list(levels).index(0.9) if 0.9 in levels else len(levels) // 2
-    rho = spearmanr(hi[:, j90] - lo[:, j90], abs_err).statistic if len(y) > 2 else np.nan
+    w90 = hi[:, j90] - lo[:, j90]
+    # undefined (not an error) when widths or errors are constant, e.g. an unnormalised baseline
+    defined = len(y) > 2 and np.ptp(w90) > 0 and np.ptp(abs_err) > 0
+    rho = spearmanr(w90, abs_err).statistic if defined else np.nan
     out["width_error_spearman"] = float(rho)
     out["nesting_violations"] = int(((np.diff(lo, axis=1) > 1e-9) | (np.diff(hi, axis=1) < -1e-9)).sum())
     out["point_outside_range"] = int(((y_hat < lo[:, 0] - 1e-9) | (y_hat > hi[:, 0] + 1e-9)).sum())

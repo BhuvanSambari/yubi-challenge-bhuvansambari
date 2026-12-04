@@ -20,7 +20,8 @@ timed in CI and must stay under 180 s. Outputs land in `reports/`.
 |---|---|
 | `make run` | build + fit + evaluate + value every bond + write reports |
 | `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
-| `make test` | full test suite inside the container (54 tests; property tests generate 60–150 cases each) |
+| `make run DATA=/path/to/folder` | same, on **your own market data** (format below) |
+| `make test` | full test suite inside the container (56 tests; property tests generate 60–150 cases each) |
 | `make stress` | four shock scenarios, static vs adaptive conformal |
 | `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
 | `make local-run`, `make local-test` | the same without Docker (uses `uv` and the same lockfile) |
@@ -38,10 +39,11 @@ uv run bondval value --data data/sample --isin INE08100001
 | Spread error, MAE | **11.6 bp** | 15.5 bp |
 | 90% range coverage (target 0.90) | **0.896** | 0.892 |
 | 90% range width | **49.5 bp** | 61.9 bp |
-| 99% range coverage (target 0.99) | **0.993** | 0.988 |
-| Clean-price error vs hidden true value | **0.36 per ₹100** | 0.50 |
+| 99% range coverage (target 0.99) | **0.993** | 0.991 |
+| Spread error vs hidden true value | **11.0 bp** (price 0.36 per ₹100) | 15.4 bp |
 
-Improvement vs the best baseline: 3.4–4.3 bp (95% day-block bootstrap), Diebold-Mariano p < 1e-15.
+Improvement vs the best baseline: 3.4–4.3 bp (95% day-block bootstrap), Diebold-Mariano p = 4e-47.
+Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false alarm in 10,053 clean prints.
 Across 5 more unseen seeds: MAE 10.9–11.6 bp vs 14.1–14.7 bp, 90% coverage 0.89–0.93.
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
 
@@ -96,6 +98,10 @@ the comparison against hidden true values.
 
 Out of scope, rejected with a reason: callable, floating-rate and amortising bonds.
 
+Small markets degrade gracefully: with too little history to train LightGBM safely, the engine falls back
+to the rule-based anchor (`model mode: anchor_only` in the output) and the conformal ranges stay calibrated,
+just wider. With too little history to calibrate at all, it exits with code 2 and says how much is missing.
+
 ## Outputs (`reports/`)
 
 `valuations.csv` (every live bond: spread, clean price, DV01, 50–99% spread and price ranges, flags such as
@@ -104,7 +110,7 @@ Out of scope, rejected with a reason: callable, floating-rate and amortising bon
 
 ## Testing
 
-`make test` runs 54 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+`make test` runs 56 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
 plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
 no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
 input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).

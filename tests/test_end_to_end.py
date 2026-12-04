@@ -62,3 +62,26 @@ def test_submission_md_template_and_word_limit():
     for header in ("Problem Definition", "Solution Approach", "User Interface", "System Architecture",
                    "Invariants", "Empirical Benchmarks", "Trade-Off", "AI Assistance Audit Log"):
         assert header.lower() in text.lower(), header
+
+
+def test_small_market_degrades_to_anchor_model_with_valid_ranges(tmp_path, capsys):
+    """Grace condition: too little history for LightGBM must not crash; the engine falls back to
+    the anchor and still returns ordered, nested, finite ranges."""
+    world = tmp_path / "small"
+    write_market(MarketConfig(seed=31, n_issuers=25, n_bonds=70, n_days=400, shock_day=330), world)
+    out = tmp_path / "out"
+    assert main(["run", "--data", str(world), "--out", str(out)]) == 0
+    res = json.loads((out / "metrics.json").read_text())
+    assert res["model_mode"] == "anchor_only"
+    assert "anchor_only" in capsys.readouterr().out
+    assert res["model"]["nesting_violations"] == 0
+    val = pd.read_csv(out / "valuations.csv")
+    assert np.isfinite(val[["spread_lo_99", "spread_hi_99"]].to_numpy()).all()
+    assert (val["spread_lo_90"] <= val["spread_hi_90"]).all()
+
+
+def test_too_short_history_is_a_clean_input_error(tmp_path, capsys):
+    world = tmp_path / "tiny"
+    write_market(MarketConfig(seed=32, n_issuers=10, n_bonds=25, n_days=120, shock_day=100), world)
+    assert main(["run", "--data", str(world), "--out", str(tmp_path / "out")]) == 2
+    assert "input error" in capsys.readouterr().err

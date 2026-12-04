@@ -1,80 +1,80 @@
-# Yubi Engineering Campus Challenge: Submission
-
-* **Name:** Bhuvan Sambari
-* **Roll number:** `<ROLL NUMBER>`
-* **Problem:** 2, Illiquid Asset Valuation & Uncertainty Calibration
-* **Repository:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-* **Final commit SHA:** `<SHA>`
+**Submission Header:** Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration
+**Candidate Name:** Bhuvan Sambari
+**Institution & Roll Identifier:** VIT | `<ROLL NUMBER>`
+**GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
+**Target Commit Hash:** `<SHA>`
 
 ## 1. Problem Definition
-Most Indian corporate bonds rarely trade. Each bond needs a daily fair value plus an honest range: the 90%
-range should contain the true value about 90% of the time, including for bonds that have not traded for months and after shocks. True
-values of illiquid bonds are unobservable, so I test against a simulated Indian market with hidden fair values.
+Most Indian corporate bonds trade a few times a year, so on most days there is no price. A desk still
+needs a daily fair value and an honest statement of uncertainty: a 90% range that contains the realised
+value 90% of the time, including for stale bonds, unseen issuers and after shocks. True values of illiquid
+bonds are unobservable, so I evaluate on a simulated Indian market with hidden fair values.
 
-## 2. Solution Approach
-* **Pricing core:** SEBI conventions (Act/Act with the 29-Feb rule, holiday rules, XIRR yield,
-  unadjusted dates), checked against QuantLib on 80 golden cases at 1e-9.
-* **Spreads, not prices:** credit spread over a daily Nelson-Siegel-Svensson G-sec curve.
-* **Anchor + residual:** the anchor is the last trade plus the market move since then (taken from a robust
-  rating/sector index), falling back to the issuer and then the segment. LightGBM learns only the correction, so
-  unseen levels are handled.
-* **Ranges:** a second model predicts how hard each bond is to value. Split conformal runs on
-  normalised, asymmetric scores, per liquidity group, with the finite-sample correction. Ranges are nested
-  across 50–99%. Adaptive conformal (ACI) re-tunes the ranges in streaming use.
-* **Bad-print screen:** off-market prints are quarantined unless a peer confirms the move.
+## 2. Solution Approach with Use Case
+A risk analyst marking a portfolio:
+1. Drops CSVs (bonds, trades, G-sec curve, ratings) into a folder; bad rows are rejected with reasons.
+2. Runs `make run DATA=folder`; gets a clean price, spread, DV01 and 50–99% ranges per bond plus flags
+   (`stale`, `no_own_trades`).
+3. Wide range = treat the mark with caution; `bondval value --isin X` explains the anchor used.
 
-## 3. User Interface
-`make run` builds, fits, evaluates and writes `reports/report.html` (self-contained), `valuations.csv`
-and `metrics.json`. `make run SEED=n` runs the same on a new market. `bondval value --isin X` explains one
-bond. Bad input rows are rejected with reasons, and a missing file gives a one-line error with exit code 2.
+Trade-offs: model **spreads** (rates and credit separated); learn a **residual on a rule-based anchor**
+(trees cannot extrapolate levels); **conformal** ranges (distribution-free guarantee) instead of assumed normal errors.
 
-## 4. System Architecture
-CSV inputs → validation → pricing/curve → market state (screen, indices) → point-in-time features →
-LightGBM point and scale models → Mondrian conformal → spread range mapped to a price range. The engine never imports
-the simulator (enforced by a test). Docker images are pinned by digest,
-`uv.lock` is used, and dependencies are frozen at 2026-11-20.
+## 3. User Interface Design
+CLI plus a self-contained `report.html` (calibration curve, error by liquidity, baselines, stress).
+Input errors give one line and exit code 2, not a traceback.
 
-## 5. Invariants
-Tested on every run:
-* no look-ahead (future data changes nothing in the past, bit-exact);
-* ranges ordered, nested and finite, with the point inside;
-* price falls with yield and is convex (Hypothesis);
-* a tiny fake print 250 bp off-market moves the value by less than 2 bp;
-* identical output for the same seed and for shuffled input;
-* a +50 bp shift of all spreads moves the output by +50 bp. 54 tests in total.
+## 4. System Architecture & Technical Approach
+CSV → validation → pricing → market state → point-in-time features → models → conformal → price ranges.
+* **Pricing:** SEBI Act/Act (29-Feb rule), holiday rules, XIRR yield; vectorised Newton with Brent fallback;
+  QuantLib parity 1e-9.
+* **Curve:** daily Nelson-Siegel-Svensson; spread = yield − curve(τ).
+* **Market state:** robust daily indices per rating bucket/sector; bad-print screen (150 bp vs peers,
+  released only on peer confirmation).
+* **Models:** LightGBM (fast, deterministic, categorical support) for residual and difficulty σ̂, trained on
+  disjoint windows. With too little history it degrades to anchor-only; coverage stays calibrated.
+* **Ranges:** score (y−μ̂)/σ̂; split-conformal quantiles per liquidity group, asymmetric, finite-sample
+  corrected, nested; adaptive conformal (ACI) under drift.
 
-## 6. Empirical Benchmarks
-Reported on worlds never used during development (dev world = seed 42).
+## 5. Invariants, Concurrency & Edge Conditions
+Tested (56 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
+shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed thread counts and a
+solver that freezes converged rows make results independent of batch composition and threading.
+Edge/adversarial: fat-finger and manipulative prints (a 0.2 cr print 250 bp off moves value < 2 bp),
+zero-coupon, stubs, leap years, unknown ISINs, callables/floaters rejected, missing columns, small markets.
 
-| Sample market, test window | Model | Best baseline |
+## 6. Empirical Benchmarks & Performance Metrics
+Reported only on worlds unused in development (dev = seed 42).
+
+| Sample market (seed 2026), test window | Model | Best baseline |
 |---|---|---|
 | Spread MAE | **11.6 bp** | 15.5 bp |
 | 90% coverage / width | **0.896 / 49.5 bp** | 0.892 / 61.9 bp |
-| 99% coverage | 0.993 | 0.988 |
-| Interval score | **62.7** | 81.8 |
+| 99% coverage | 0.993 | 0.991 |
+| Interval score (90%) | **62.7** | 81.8 |
 
-Other results:
-* MAE gain of 3.4–4.3 bp (day-block bootstrap 95%), Diebold-Mariano p < 1e-15.
-* Stale bonds: 15.8 bp MAE, 0.93 coverage.
-* Unseen issuers: 0.87 coverage.
-* Seeds 101–105: MAE 10.9–11.6 vs 14.1–14.7.
-* Stress (sector crash): static coverage 0.77, ACI 0.90.
-* All pass bars together: 37 of 40 across 8 worlds. Seed 105 had a worst group of 0.84, and regime-switch static coverage was 0.83 (0.90 with ACI).
-* Speed: 10k bonds/s in batch; 24 ms for a single bond; about 10 s end to end.
-* Environment: 16-core x86-64, 15 GB RAM, Python 3.13.
+* Gain 3.4–4.3 bp (day-block bootstrap 95%); Diebold-Mariano p = 4e-47.
+* Stale bonds 15.8 bp / 0.93; unseen issuers 0.87; bad-print screen 15/15 caught, 1 false alarm in 10,053.
+* Seeds 101–105: MAE 10.9–11.6 vs 14.1–14.7. Sector crash: static 0.77, ACI 0.90. 37/40 pass bars
+  (misses: seed 105 worst group 0.84; regime-switch static 0.83, ACI 0.90).
+* 10.4k bonds/s batch; 24 ms single bond; ~7 s end to end; cold build+run 35 s (GitHub CI).
+* Environment: AMD Ryzen 7 5800HS (16 threads), 15 GB, Python 3.13.18, Docker 29, 4 OpenMP threads.
+  Data: 900 bonds, 220 issuers, 2 years, ~10k trades, 0.15% injected bad prints.
 
-## 7. Trade-Off Analysis
-* **Simulator vs real data:** a simulator is the only way to measure calibration against truth, but it reflects my
-  own assumptions. The CSV contract accepts real NSE/FBIL data unchanged.
-* **Static vs adaptive conformal:** static has a guarantee under exchangeability, while ACI keeps up with shocks. I report both.
-* **Out of scope:** callables, floaters and holidays beyond weekends; these are rejected or documented.
-* **At 10× scale:** the per-day index loop and feature construction become the bottleneck, followed by re-training. The next steps
-  would be incremental daily state, a feature store and online re-calibration.
+## 7. Trade-Off Analysis & Scalability Limits
+* Simulator measures calibration against truth but encodes my assumptions; the CSV contract accepts real
+  NSE/FBIL data unchanged.
+* Ranges target traded prices (including print noise), so they over-cover the noise-free value (0.945 at 90%).
+* Static conformal is guaranteed under exchangeability; ACI tracks shocks. Both reported.
+* Small residual bias (+1.5 bp) from under-reacting to trends; weekends-only holidays; no callables.
+* 10× scale: per-day index loop and feature joins dominate, then retraining. Remedy: incremental daily
+  state, a feature store, warm-started boosting, online recalibration.
 
 ## 8. AI Assistance Audit Log
-I used Claude Code throughout. Full log: `docs/AI_AUDIT_LOG.md`.
-1. Wrong QuantLib `duration` overload; the script crashed and was fixed.
-2. A global column-alias table made `ratings.csv` lose its `date` column; aliases were scoped per file.
-3. **The AI's Newton solver kept iterating rows that had already converged**, so results depended on which other bonds were
-   in the batch (about 1e-11 bp). My no-look-ahead test caught it. Fix: freeze converged rows.
-4. A `hasattr(df, "to_markdown")` guard did not catch the missing `tabulate` dependency; it was replaced with a plain table writer.
+Tool: Claude Code (Claude Opus 5.5). Full log: `docs/AI_AUDIT_LOG.md`.
+1. Wrong QuantLib `duration` overload: crashed; fixed.
+2. One global column-alias table: `ratings.csv` lost `date`; aliases scoped per file.
+3. **Newton solver kept iterating converged rows**, so results depended on batch composition (~1e-11 bp).
+   My no-look-ahead test caught it; fix: freeze converged rows.
+4. `hasattr(df, "to_markdown")` did not catch missing `tabulate`; replaced with a plain writer.

@@ -1,17 +1,21 @@
 IMAGE ?= yubi-bondval
 SEED ?=
+# Your own market: make run DATA=/path/to/folder (bonds.csv, trades.csv, gov_curve.csv, ratings.csv)
+DATA ?=
 # Extra flags for `docker build`, e.g. DOCKER_BUILD_FLAGS=--network=host
 DOCKER_BUILD_FLAGS ?=
 # The container needs no network at run time; it only writes into ./reports.
 RUN_FLAGS = --rm --network none --user $(shell id -u):$(shell id -g) -v $(CURDIR)/reports:/app/reports
-DATA_ARGS = $(if $(SEED),--seed $(SEED),--data data/sample)
+DATA_ARGS = $(if $(SEED),--seed $(SEED),$(if $(DATA),--data /input,--data data/sample))
+DATA_MOUNT = $(if $(DATA),-v $(abspath $(DATA)):/input:ro,)
+LOCAL_DATA_ARGS = $(if $(SEED),--seed $(SEED),--data $(if $(DATA),$(DATA),data/sample))
 
 .PHONY: run test full stress build build-test local-run local-test lint sample golden
 
 ## One command: build the image and run the end-to-end evaluation on sample data.
 run: build
 	mkdir -p reports
-	docker run $(RUN_FLAGS) $(IMAGE) run --out reports $(DATA_ARGS)
+	docker run $(RUN_FLAGS) $(DATA_MOUNT) $(IMAGE) run --out reports $(DATA_ARGS)
 
 ## Full test suite (unit, property, oracle, statistical, end-to-end) inside Docker.
 test: build-test
@@ -35,7 +39,7 @@ build-test:
 
 # ---- without Docker (uses uv and the same lockfile) ---------------------------------
 local-run:
-	uv run bondval run --out reports $(DATA_ARGS)
+	uv run bondval run --out reports $(LOCAL_DATA_ARGS)
 
 local-test:
 	uv run pytest
@@ -43,9 +47,9 @@ local-test:
 lint:
 	uv run ruff check .
 
-## Regenerate the committed sample dataset (seed 42).
+## Regenerate the committed sample dataset (seed 2026; seed 42 is the development world and is never reported).
 sample:
-	uv run bondval simulate --seed 42 --out data/sample
+	uv run bondval simulate --seed 2026 --out data/sample
 
 ## Regenerate QuantLib golden fixtures used by the parity tests.
 golden:

@@ -74,6 +74,8 @@ def _print_summary(res: dict) -> None:
         "",
         "=== Illiquid bond valuation: test-window results ===",
         f"test bond-day prints: {res['n_test']}   (train {res['n_train_a']}, calibration {res['n_calib']})",
+        *(["model mode: anchor_only (too little history for LightGBM; conformal ranges still calibrated)"]
+          if res.get("model_mode") == "anchor_only" else []),
         f"spread MAE  model {m['mae_bps']:.2f} bp   vs strongest baseline [{best}] {b['mae_bps']:.2f} bp",
         f"coverage    80% {m['coverage_80']:.3f}   90% {m['coverage_90']:.3f}   95% {m['coverage_95']:.3f}   99% {m['coverage_99']:.3f}",
         f"90% width   model {m['width_90_bps']:.1f} bp   vs baseline {b['width_90_bps']:.1f} bp",
@@ -183,7 +185,7 @@ def cmd_full(args) -> int:
                 "world": world, "seed": seed,
                 "mae_bps": round(m["mae_bps"], 2), "best_baseline": best,
                 "best_baseline_mae_bps": round(res["baselines"][best]["mae_bps"], 2),
-                "dm_p": round(res["significance"][best]["p_value"], 5),
+                "dm_p": float(f"{res['significance'][best]['p_value']:.1e}"),
                 "cov80": round(m["coverage_80"], 3), "cov90": round(m["coverage_90"], 3),
                 "cov95": round(m["coverage_95"], 3), "cov99": round(m["coverage_99"], 3),
                 "cov90_aci": round(res["aci"]["coverage_90"], 3),

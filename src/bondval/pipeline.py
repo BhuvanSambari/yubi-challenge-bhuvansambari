@@ -12,7 +12,7 @@ import pandas as pd
 
 from bondval.baselines import BASELINES
 from bondval.conformal import LEVELS, AdaptiveConformal, MondrianConformal, intervals
-from bondval.data import MarketData
+from bondval.data import DataError, MarketData
 from bondval.features import LIQUIDITY_GROUPS, MarketState, liquidity_group
 from bondval.metrics import crps_from_quantiles, interval_metrics, point_metrics
 from bondval.model import ValuationModel
@@ -120,6 +120,8 @@ def fit_engine(md: MarketData, split: dict, seed: int = 0):
     train_a = tg[(tg["split"] == "train_a") & seen]
     train_b = tg[(tg["split"] == "train_b") & seen]
     calib = tg[(tg["split"] == "calib") & seen]
+    if len(calib) < 20:
+        raise DataError(f"only {len(calib)} calibration-window trades (need 20); supply a longer or larger market history")
     model = ValuationModel(seed=seed).fit(train_a, train_b)
     mu_c, sig_c = model.predict_point(calib), model.predict_sigma(calib)
     scores_c = (calib["target_spread"].to_numpy() - mu_c) / sig_c
@@ -145,7 +147,7 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
     t_fit = time.perf_counter() - t0
     test = tg[tg["split"] == "test"].reset_index(drop=True)
     if len(test) < 50:
-        raise ValueError(f"only {len(test)} test targets; need a longer history")
+        raise DataError(f"only {len(test)} test-window trades to evaluate on (need 50); supply a longer history")
     y = test["target_spread"].to_numpy()
     m = engine.model
     mu, sig = m.predict_point(test), m.predict_sigma(test)
@@ -153,7 +155,7 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
     lq, hq = engine.conformal.tail_quantiles(groups, LEVELS)
     lo, hi = intervals(mu, sig, lq, hq)
 
-    res: dict = {"seed": seed, "n_train_a": int((tg["split"] == "train_a").sum()), "n_calib": int(len(cal["calib"])), "n_test": int(len(test))}
+    res: dict = {"seed": seed, "model_mode": m.mode, "n_train_a": int((tg["split"] == "train_a").sum()), "n_calib": int(len(cal["calib"])), "n_test": int(len(test))}
     res["model"] = {**point_metrics(y, mu), **interval_metrics(y, mu, lo, hi, LEVELS)}
     qs = {t: mu + engine.conformal.quantile(groups, t) * sig for t in TAU_GRID}
     res["model"]["crps_bps"] = crps_from_quantiles(y, qs)
@@ -239,6 +241,16 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
         "screen": engine.state.trades["status"].value_counts().to_dict(),
         "notes": md.notes,
     }
+    tt_path = Path(data_dir) / "truth" / "trade_truth.csv" if data_dir else None
+    if tt_path is not None and tt_path.exists():  # simulation only: score the bad-print screen
+        tt = pd.read_csv(tt_path, usecols=["trade_id", "is_fat_finger"])
+        st = engine.state.trades.merge(tt, on="trade_id", how="inner")
+        flagged = st["status"].isin(["quarantined", "rejected_implausible"])
+        bad = st["is_fat_finger"].astype(bool)
+        res["data_quality"]["screen_vs_truth"] = {
+            "bad_prints": int(bad.sum()), "caught": int((flagged & bad).sum()),
+            "false_alarms": int((flagged & ~bad).sum()), "clean_prints": int((~bad).sum()),
+        }
     res["timing_seconds"] = {"fit": round(t_fit, 2), "total": round(time.perf_counter() - t0, 2)}
     res["pass_bars"] = check_pass_bars(res, protocol.get("pass_bars", {}))
     return {"results": res, "frames": frames, "engine": engine, "split_days": sd}

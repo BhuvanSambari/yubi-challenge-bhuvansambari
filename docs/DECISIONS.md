@@ -38,6 +38,9 @@ The scale model needs honest out-of-sample errors, so the point model is first t
 scale model on its errors in window B. The final point model is refit on A+B (more market regimes; cut
 out-of-time bias from 4.7 to 4.1 bp on the dev world). Conformal calibration happens on a later window, so
 the coverage guarantee is unaffected by the refit.
+Grace condition: below 200/100 training targets the trees would overfit, so the engine switches to
+anchor-only (difficulty = typical anchor error per liquidity group). Conformal calibration is model-agnostic,
+so coverage stays valid; only width suffers (tested on a 70-bond market).
 
 ## D6. Conformal design
 * **Normalised scores** (error / predicted difficulty) give narrow ranges for liquid bonds and wide ones for
@@ -54,8 +57,10 @@ the coverage guarantee is unaffected by the refit.
 ## D7. Bad-print screen with confirmation
 A print more than 150 bp away from its rating/sector peers over the previous 20 days is quarantined. It is
 released only if another bond in the same sector moves the same way within 5 days (a real market move),
-and only from that day onward (no look-ahead). Result on the sample: every injected fat-finger print caught,
-no clean print falsely quarantined; a 0.2 crore fake print 250 bp off-market moves the valuation < 2 bp (test).
+and only from that day onward (no look-ahead). Result on the sample, scored against hidden labels in
+`metrics.json`: 15/15 bad prints caught, 1 false alarm in 10,053 clean prints (the cost of the confirmation
+rule: a genuine lone move waits for a peer). A 0.2 crore fake print 250 bp off-market moves the valuation
+< 2 bp (test).
 
 ## D8. Statistics that respect dependence
 Errors on the same day share market moves. Confidence intervals resample whole days (block bootstrap); model

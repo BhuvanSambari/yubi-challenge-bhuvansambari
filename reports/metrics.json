@@ -1,5 +1,6 @@
 {
  "seed": 0,
+ "model_mode": "lightgbm",
  "n_train_a": 4535,
  "n_calib": 822,
  "n_test": 1973,
@@ -413,12 +414,18 @@
    "rejected_implausible": 10,
    "quarantined": 6
   },
-  "notes": []
+  "notes": [],
+  "screen_vs_truth": {
+   "bad_prints": 15,
+   "caught": 15,
+   "false_alarms": 1,
+   "clean_prints": 10053
+  }
  },
  "timing_seconds": {
-  "fit": 1.2,
-  "total": 2.59,
-  "end_to_end": 8.51
+  "fit": 1.12,
+  "total": 2.43,
+  "end_to_end": 7.73
  },
  "pass_bars": [
   {
@@ -454,10 +461,10 @@
  ],
  "benchmark": {
   "universe_bonds": 732,
-  "batch_seconds": 0.0869,
-  "batch_bonds_per_second": 8426.8,
-  "single_ms_p50": 28.36,
-  "single_ms_p95": 29.42,
-  "single_ms_p99": 29.76
+  "batch_seconds": 0.0754,
+  "batch_bonds_per_second": 9712.0,
+  "single_ms_p50": 25.12,
+  "single_ms_p95": 29.52,
+  "single_ms_p99": 32.07
  }
 }

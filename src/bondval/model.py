@@ -17,6 +17,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from bondval.data import DataError
 from bondval.features import FEATURES
 
 POINT_PARAMS = {
@@ -36,6 +37,7 @@ POINT_PARAMS = {
 }
 SCALE_PARAMS = {**POINT_PARAMS, "objective": "l2", "num_leaves": 7, "min_data_in_leaf": 60}
 SIGMA_FLOOR = 1.5  # bp
+MIN_TRAIN_A, MIN_TRAIN_B = 200, 100  # below this, trees overfit: fall back to the anchor
 
 
 @dataclass
@@ -44,13 +46,15 @@ class ValuationModel:
     rounds_point: int = 350
     rounds_scale: int = 200
     refit_on_all: bool = True
+    mode: str = "unfitted"
 
     def _ds(self, X: pd.DataFrame, y) -> lgb.Dataset:
         return lgb.Dataset(X[FEATURES], label=y, categorical_feature=["sector_code", "anchor_kind"], free_raw_data=False)
 
     def fit(self, train_a: pd.DataFrame, train_b: pd.DataFrame) -> ValuationModel:
-        if len(train_a) < 200 or len(train_b) < 100:
-            raise ValueError(f"not enough training targets (A={len(train_a)}, B={len(train_b)})")
+        if len(train_a) < MIN_TRAIN_A or len(train_b) < MIN_TRAIN_B:
+            return self._fit_anchor_only(pd.concat([train_a, train_b]))
+        self.mode = "lightgbm"
         p = {**POINT_PARAMS, "seed": self.seed}
         # 1) point model on window A only -> honest out-of-sample errors on window B
         ra = train_a["target_spread"] - train_a["anchor"]
@@ -65,12 +69,31 @@ class ValuationModel:
             self.point = lgb.train(p, self._ds(ab, ab["target_spread"] - ab["anchor"]), num_boost_round=self.rounds_point)
         return self
 
+    def _fit_anchor_only(self, ab: pd.DataFrame) -> ValuationModel:
+        """Graceful degradation for small markets: point = anchor, difficulty = typical anchor
+        error per liquidity group. Conformal calibration on top keeps the coverage guarantee;
+        ranges are just wider than with the learned models."""
+        if len(ab) < 10:
+            raise DataError(f"only {len(ab)} usable training trades; need a longer or larger market history")
+        self.mode = "anchor_only"
+        err = (ab["target_spread"] - ab["anchor"]).abs()
+        self._sigma_all = max(float(err.median()), SIGMA_FLOOR)
+        self._sigma_by_group = err.groupby(ab["liq_group"]).median().clip(lower=SIGMA_FLOOR).to_dict()
+        return self
+
     def predict_point(self, X: pd.DataFrame) -> np.ndarray:
+        if self.mode == "anchor_only":
+            return X["anchor"].to_numpy(dtype=float).copy()
         return X["anchor"].to_numpy() + self.point.predict(X[FEATURES])
 
     def predict_sigma(self, X: pd.DataFrame) -> np.ndarray:
+        if self.mode == "anchor_only":
+            s = X["liq_group"].map(self._sigma_by_group).fillna(self._sigma_all)
+            return s.to_numpy(dtype=float)
         return np.maximum(self.scale.predict(X[FEATURES]), SIGMA_FLOOR)
 
     def feature_importance(self) -> pd.Series:
+        if self.mode == "anchor_only":
+            return pd.Series(0.0, index=FEATURES)
         imp = self.point.feature_importance(importance_type="gain")
         return pd.Series(imp, index=FEATURES).sort_values(ascending=False)
