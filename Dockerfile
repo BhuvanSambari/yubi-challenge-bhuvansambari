@@ -28,17 +28,11 @@ COPY config ./config
 COPY data ./data
 RUN uv sync --frozen --no-dev
 
-# ---- runtime image: what `make run` executes ---------------------------------------
+# ---- runtime image: what `make run` and a plain `docker build .` produce -------------
+# `docker build -t bondval . && docker run bondval` runs the solution. Tests: Dockerfile.test.
+# No fixed USER: `make run` passes --user <your uid> so reports/ stays owned by you, and a plain
+# `docker run -v $PWD/reports:/app/reports` still works without permission errors.
 FROM base AS runtime
-RUN useradd --create-home --uid 10001 app && mkdir -p /app/reports && chown app /app/reports
-USER app
+RUN mkdir -p /app/reports && chmod 777 /app/reports
 ENTRYPOINT ["bondval"]
 CMD ["run", "--data", "data/sample", "--out", "reports"]
-
-# ---- test image: adds QuantLib / MAPIE oracles and the test suite -------------------
-FROM base AS test
-RUN uv sync --frozen
-COPY tests ./tests
-COPY SUBMISSION.md README.md ./
-COPY Dockerfile Makefile ./
-ENTRYPOINT ["pytest"]

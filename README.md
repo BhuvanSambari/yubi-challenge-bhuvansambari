@@ -12,7 +12,14 @@ guarantee**, and proves the ranges are honest on data the model has never seen.
 make run
 ```
 
-Builds the Docker image and runs the end-to-end evaluation on the committed sample market
+Only Docker (and `make`) is needed; Python and all libraries are installed inside the image at pinned versions.
+Without `make`, the same thing in plain Docker:
+
+```bash
+docker build -t bondval . && docker run --rm -v "$PWD/reports:/app/reports" bondval
+```
+
+Either way it builds the Docker image and runs the end-to-end evaluation on the committed sample market
 (`data/sample`, seed 2026). It finishes in about 10 s after the build; the cold build plus run is
 timed in CI and must stay under 180 s. Outputs land in `reports/`.
 

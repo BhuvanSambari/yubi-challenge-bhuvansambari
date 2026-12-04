@@ -30,5 +30,9 @@ jobs:
           elapsed=$(( $(date +%s) - start ))
           echo "build+run took ${elapsed}s"
           test "$elapsed" -lt 180
+      - name: Plain docker (no make) runs the solution
+        run: |
+          docker build -t bondval . && docker run --rm -v "$PWD/reports:/app/reports" bondval | tee run.log
+          grep -q "pass bars" run.log
       - name: Test suite inside the container
         run: make test

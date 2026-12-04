@@ -37,10 +37,10 @@ stress: build
 	docker run $(RUN_FLAGS) $(IMAGE) stress --out reports/stress $(if $(SEED),--seed $(SEED),)
 
 build:
-	docker build $(DOCKER_BUILD_FLAGS) --target runtime -t $(IMAGE) .
+	docker build $(DOCKER_BUILD_FLAGS) -t $(IMAGE) .
 
 build-test:
-	docker build $(DOCKER_BUILD_FLAGS) --target test -t $(IMAGE)-test .
+	docker build $(DOCKER_BUILD_FLAGS) -f Dockerfile.test -t $(IMAGE)-test .
 
 # ---- without Docker (uses uv and the same lockfile) ---------------------------------
 local-run:

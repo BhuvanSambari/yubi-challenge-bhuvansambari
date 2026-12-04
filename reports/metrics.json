@@ -423,9 +423,9 @@
   }
  },
  "timing_seconds": {
-  "fit": 1.26,
-  "total": 2.78,
-  "end_to_end": 9.16
+  "fit": 1.2,
+  "total": 2.6,
+  "end_to_end": 8.63
  },
  "pass_bars": [
   {
@@ -461,10 +461,10 @@
  ],
  "benchmark": {
   "universe_bonds": 732,
-  "batch_seconds": 0.0934,
-  "batch_bonds_per_second": 7837.2,
-  "single_ms_p50": 29.48,
-  "single_ms_p95": 35.37,
-  "single_ms_p99": 36.67
+  "batch_seconds": 0.0848,
+  "batch_bonds_per_second": 8633.3,
+  "single_ms_p50": 28.96,
+  "single_ms_p95": 29.51,
+  "single_ms_p99": 29.85
  }
 }
