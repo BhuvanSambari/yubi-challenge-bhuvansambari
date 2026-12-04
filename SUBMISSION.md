@@ -1,9 +1,9 @@
 # Yubi Engineering Campus Challenge: Submission
 
-* **Name:** `<YOUR NAME>`
+* **Name:** Bhuvan Sambari
 * **Roll number:** `<ROLL NUMBER>`
 * **Problem:** 2, Illiquid Asset Valuation & Uncertainty Calibration
-* **Repository:** `<https://github.com/<user>/yubi-challenge-<name>>`
+* **Repository:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
 * **Final commit SHA:** `<SHA>`
 
 ## 1. Problem Definition
