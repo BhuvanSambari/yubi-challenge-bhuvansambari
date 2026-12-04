@@ -2,7 +2,7 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `<SHA>`
+**Target Commit Hash:** `134607909b5a` (code freeze; next commit records only this)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year, so on most days there is no price. A desk still
@@ -65,10 +65,9 @@ Only worlds unused in development (dev = seed 42).
   Data: 900 bonds, 220 issuers, 2 years, ~10k trades.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-* Simulator measures calibration against truth but encodes my assumptions; the CSV contract accepts real
-  NSE/FBIL data unchanged.
+* Simulator measures calibration against truth but encodes my assumptions; real NSE/FBIL CSVs load unchanged.
 * Ranges target traded prices (including print noise), so they over-cover the noise-free value (0.945 at 90%).
-* Static conformal is guaranteed under exchangeability; ACI tracks shocks. Both reported.
+* Static conformal: guaranteed under exchangeability; ACI tracks shocks.
 * Small residual bias (+1.5 bp) from under-reacting to trends; weekends-only holidays; no callables.
 * 10× scale: per-day index loop and feature joins dominate, then retraining. Remedy: incremental daily
   state, a feature store, warm-started boosting, online recalibration.
