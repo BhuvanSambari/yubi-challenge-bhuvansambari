@@ -1,1 +1,125 @@
-# placeholder
+# Illiquid Bond Valuation with Calibrated Confidence Ranges
+
+**Yubi Engineering Campus Challenge, Problem 2: Illiquid Asset Valuation & Uncertainty Calibration**
+
+Prices Indian corporate bonds that rarely trade. For every bond and day it returns a point estimate
+(credit spread, clean price) **plus 50/80/90/95/99% ranges with a distribution-free coverage
+guarantee**, and proves the ranges are honest on data the model has never seen.
+
+## Run it (one command)
+
+```bash
+make run
+```
+
+Builds the Docker image and runs the end-to-end evaluation on the committed sample market
+(`data/sample`, seed 2026). It finishes in about 10 s after the build; the cold build plus run is
+timed in CI and must stay under 180 s. Outputs land in `reports/`.
+
+| Command | What it does |
+|---|---|
+| `make run` | build + fit + evaluate + value every bond + write reports |
+| `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
+| `make test` | full test suite inside the container (54 tests; property tests generate 60–150 cases each) |
+| `make stress` | four shock scenarios, static vs adaptive conformal |
+| `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
+| `make local-run`, `make local-test` | the same without Docker (uses `uv` and the same lockfile) |
+
+Value a single bond and see why:
+
+```bash
+uv run bondval value --data data/sample --isin INE08100001
+```
+
+## Headline results (sample market, test window, never used for development)
+
+| | Model | Strongest baseline (last trade + market move) |
+|---|---|---|
+| Spread error, MAE | **11.6 bp** | 15.5 bp |
+| 90% range coverage (target 0.90) | **0.896** | 0.892 |
+| 90% range width | **49.5 bp** | 61.9 bp |
+| 99% range coverage (target 0.99) | **0.993** | 0.988 |
+| Clean-price error vs hidden true value | **0.36 per ₹100** | 0.50 |
+
+Improvement vs the best baseline: 3.4–4.3 bp (95% day-block bootstrap), Diebold-Mariano p < 1e-15.
+Across 5 more unseen seeds: MAE 10.9–11.6 bp vs 14.1–14.7 bp, 90% coverage 0.89–0.93.
+All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
+
+![calibration](reports/calibration.svg)
+![baselines](reports/baseline_error.svg)
+![width](reports/baseline_width.svg)
+![stress](reports/stress/stress_sector_crash.svg)
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[CSV inputs<br/>bonds, trades,<br/>G-sec curve, ratings] --> B[Validate<br/>reject rows with reasons]
+    B --> C[Pricing core<br/>SEBI Act/Act, XIRR yield,<br/>NSS G-sec curve]
+    C --> D[Market state<br/>bad-print screen,<br/>spread matrix, daily indices]
+    D --> E[Point-in-time features<br/>anchor = last trade + move,<br/>issuer, segment]
+    E --> F[LightGBM<br/>residual model + scale model]
+    F --> G[Conformal layer<br/>Mondrian, asymmetric,<br/>adaptive under shift]
+    G --> H[Spread range -> price range<br/>valuations.csv, report.html]
+```
+
+1. **Prices from spreads.** Every trade is turned into a credit spread over a Nelson-Siegel-Svensson
+   G-sec curve fitted each day. Modelling spreads isolates credit from rates: a +150 bp rate shock
+   leaves coverage unchanged.
+2. **Anchor, then learn the correction.** The anchor is the bond's last traded spread plus the market
+   move since (rating-bucket and sector indices), else the issuer's latest trade, else the segment level.
+   LightGBM learns the *residual*, so it handles spread levels it never saw (trees cannot extrapolate).
+3. **Difficulty model.** A second LightGBM, trained on a later disjoint window, predicts the size of the
+   error. Score = error / predicted difficulty.
+4. **Conformal ranges.** Split-conformal quantiles of that score, per liquidity group, separately for each
+   tail, with the finite-sample correction. All levels come from one distribution, so ranges are nested.
+   In streaming use, adaptive conformal inference re-tunes the levels after every observed trade.
+5. **Spread range → price range.** Price falls monotonically in spread, so coverage carries over exactly.
+
+Details and reasoning: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Input format
+
+A directory with four CSV files. Column names are case-insensitive and common alternatives are accepted
+(`price`, `date`, `coupon_rate`, ...). Coupons and yields may be decimals or percentages.
+
+| File | Required columns | Optional |
+|---|---|---|
+| `bonds.csv` | isin, issuer_id, sector, coupon, frequency, issue_date, maturity_date | issue_size_cr, instrument_type, callable, rating |
+| `trades.csv` | isin, trade_date, clean_price, size_cr | trade_id |
+| `gov_curve.csv` | date, tenor_years, yield | |
+| `ratings.csv` | date, issuer_id, rating | (optional if `bonds.csv` has `rating`) |
+
+Bad rows are rejected with a reason (`reports/rejected_rows.csv`), never crash the run. A missing file or
+required column exits with code 2 and a one-line message. A `truth/` sub-folder (simulation only) enables
+the comparison against hidden true values.
+
+Out of scope, rejected with a reason: callable, floating-rate and amortising bonds.
+
+## Outputs (`reports/`)
+
+`valuations.csv` (every live bond: spread, clean price, DV01, 50–99% spread and price ranges, flags such as
+`no_own_trades`, `stale`, `near_maturity`), `metrics.json`, `report.html` (self-contained), SVG charts,
+`rejected_rows.csv`, `stress/`, `full/`.
+
+## Testing
+
+`make test` runs 54 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
+no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
+input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).
+
+## Layout
+
+```
+src/bondval/    valuation engine (never imports the simulator; enforced by a test)
+src/simulator/  synthetic Indian corporate bond market with hidden true values
+tests/          unit, property, oracle, statistical, invariant, end-to-end
+config/         pre-registered evaluation protocol and pass bars
+data/sample/    committed sample market (seed 2026)
+reports/        generated results
+docs/           decisions, testing guide, plan, AI audit log
+```
+
+Dependencies are pinned exactly (`pyproject.toml`, `uv.lock`, nothing newer than 2026-11-20); Docker base
+images are pinned by digest. The runtime image needs only numpy, pandas, scipy and LightGBM.

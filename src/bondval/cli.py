@@ -96,6 +96,10 @@ def cmd_value(args) -> int:
 
     data = Path(args.data)
     md = load_market(data)
+    if args.isin not in set(md.bonds["isin"]):
+        why = md.rejected.loc[(md.rejected["source"] == "bonds") & (md.rejected["key"] == args.isin), "reason"]
+        print(f"cannot value {args.isin}: {why.iloc[0] if len(why) else 'ISIN not found in bonds.csv'}", file=sys.stderr)
+        return 2
     engine = evaluate(md, None, run_aci=False)["engine"]
     day = int(engine.state.calendar[-1]) + 1 if not args.date else int(np.datetime64(args.date, "D").astype(np.int64))
     v = engine.value(np.array([args.isin]), np.array([day])).iloc[0]
@@ -140,8 +144,12 @@ def cmd_stress(args) -> int:
             shock = int(cal[MarketConfig().shock_day])
             post = daily[daily["day"] >= shock]
             pre = daily[daily["day"] < shock]
-            roll = post.sort_values("day")["aci"].rolling(5, min_periods=5).mean().to_numpy()
-            rec = int(np.argmax(roll >= 0.85)) if (roll >= 0.85).any() else None
+            ps = post.sort_values("day")
+            roll_s = ps["static"].rolling(5, min_periods=5).mean().to_numpy()
+            roll_a = ps["aci"].rolling(5, min_periods=5).mean().to_numpy()
+            worst_a = int(np.nanargmin(roll_a)) if np.isfinite(roll_a).any() else 0
+            after = roll_a[worst_a:]
+            rec = int(np.argmax(after >= 0.85)) if (after >= 0.85).any() else None
             summary.append({
                 "scenario": sc,
                 "mae_bps": round(res["model"]["mae_bps"], 2),
@@ -150,7 +158,9 @@ def cmd_stress(args) -> int:
                 "pre_shock_cov_static": round(float(pre["static"].mean()), 3) if len(pre) else None,
                 "post_shock_cov_static": round(float(post["static"].mean()), 3),
                 "post_shock_cov_aci": round(float(post["aci"].mean()), 3),
-                "trading_days_to_recover_85pct_aci": rec,
+                "worst_5d_cov_static": round(float(np.nanmin(roll_s)), 3),
+                "worst_5d_cov_aci": round(float(np.nanmin(roll_a)), 3),
+                "aci_days_from_worst_back_to_85pct": rec,
             })
             report.coverage_time_chart(daily, out / f"stress_{sc}.svg", f"Stress: {sc.replace('_', ' ')}", shock)
     _dump(summary, out / "stress_summary.json")
@@ -185,9 +195,17 @@ def cmd_full(args) -> int:
             print(rows[-1], flush=True)
     _dump(rows, out / "full_summary.json")
     df = pd.DataFrame(rows)
-    (out / "full_summary.md").write_text(df.to_markdown(index=False) if hasattr(df, "to_markdown") else df.to_string(index=False))
+    (out / "full_summary.md").write_text(_markdown_table(df))
     print(df.to_string(index=False))
     return 0
+
+
+def _markdown_table(df: pd.DataFrame) -> str:
+    """Plain markdown table (pandas.to_markdown needs the optional `tabulate` package)."""
+    head = "| " + " | ".join(map(str, df.columns)) + " |"
+    sep = "|" + "|".join("---" for _ in df.columns) + "|"
+    rows = ["| " + " | ".join(str(v) for v in r) + " |" for r in df.itertuples(index=False)]
+    return "\n".join([head, sep, *rows]) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,0 +1,50 @@
+[
+ {
+  "scenario": "rate_shock",
+  "mae_bps": 11.5,
+  "coverage_90_static": 0.89,
+  "coverage_90_aci": 0.899,
+  "pre_shock_cov_static": 0.889,
+  "post_shock_cov_static": 0.888,
+  "post_shock_cov_aci": 0.894,
+  "worst_5d_cov_static": 0.763,
+  "worst_5d_cov_aci": 0.794,
+  "aci_days_from_worst_back_to_85pct": 1
+ },
+ {
+  "scenario": "sector_crash",
+  "mae_bps": 20.76,
+  "coverage_90_static": 0.769,
+  "coverage_90_aci": 0.901,
+  "pre_shock_cov_static": 0.889,
+  "post_shock_cov_static": 0.746,
+  "post_shock_cov_aci": 0.903,
+  "worst_5d_cov_static": 0.469,
+  "worst_5d_cov_aci": 0.753,
+  "aci_days_from_worst_back_to_85pct": 5
+ },
+ {
+  "scenario": "downgrade_wave",
+  "mae_bps": 12.83,
+  "coverage_90_static": 0.888,
+  "coverage_90_aci": 0.905,
+  "pre_shock_cov_static": 0.89,
+  "post_shock_cov_static": 0.891,
+  "post_shock_cov_aci": 0.907,
+  "worst_5d_cov_static": 0.81,
+  "worst_5d_cov_aci": 0.834,
+  "aci_days_from_worst_back_to_85pct": 1
+ },
+ {
+  "scenario": "liquidity_drought",
+  "mae_bps": 13.54,
+  "coverage_90_static": 0.891,
+  "coverage_90_aci": 0.896,
+  "pre_shock_cov_static": 0.905,
+  "post_shock_cov_static": 0.883,
+  "post_shock_cov_aci": 0.902,
+  "worst_5d_cov_static": 0.699,
+  "worst_5d_cov_aci": 0.747,
+  "aci_days_from_worst_back_to_85pct": 3
+ }
+]

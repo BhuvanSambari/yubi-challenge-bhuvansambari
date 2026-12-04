@@ -1,0 +1,76 @@
+# Design decisions
+
+Short records of each decision, the alternatives, and why. Use this to defend the design.
+
+## D1. Evaluate on a simulated market with hidden true values
+**Why:** an illiquid bond has no observable "true price", so on real data you can never test whether a
+90% range contains the truth 90% of the time. The simulator gives every bond-day a hidden fair value while
+the engine sees only what a desk sees (terms, ratings, G-sec curve, sparse noisy prints).
+**Guard against grading our own homework:** the engine never imports the simulator (AST test); development
+used seed 42 only; reported numbers use seeds 2026, 101–105 and three "sealed" market types (regime
+switching, fat tails, wide spreads) that were not run until the end; the evaluation protocol and pass bars
+were written before the first evaluation (`config/evaluation.toml`).
+**Limitation:** a simulator encodes our assumptions. The input contract is plain CSV so real data
+(NSE/BSE trade reports, FBIL/CCIL curves) can be dropped in unchanged.
+
+## D2. Model the credit spread, not the price
+Rates and credit move for different reasons. Spreads over a daily NSS G-sec curve remove the rates
+component; price is reconstructed exactly. Evidence: a +150 bp rate shock leaves coverage unchanged (0.888).
+
+## D3. Indian market conventions (SEBI)
+* Actual/Actual day count; a 29 February inside the one-year period makes the whole year 366 days
+  (circular CIR/IMD/DF-1/122/2016). One-year periods are anchored on maturity anniversaries.
+* Coupon on a holiday paid next business day; redemption on a holiday paid the previous business day.
+* Yield/price uses scheduled (unadjusted) due dates (SEBI RFQ circular, May 2025), XIRR-style annual
+  compounding on Actual/365.
+* Tests: hand-worked SEBI cases; QuantLib parity for discounting, duration and yield inversion (QuantLib
+  does not implement SEBI's leap rule, so parity is checked only where conventions coincide).
+* Simplification: weekends only as holidays; plug an NSE holiday list into `conventions.py` for production.
+
+## D4. Anchor + learned residual (not a raw spread model)
+Gradient-boosted trees cannot extrapolate: after a +200 bp sector blow-out, a tree trained on calm data
+would cap its predictions. The anchor (last trade + market move, else issuer, else segment) carries the
+level; LightGBM learns only the correction. This also makes the model explainable: every valuation reports
+which anchor it used.
+
+## D5. Two training windows, then refit
+The scale model needs honest out-of-sample errors, so the point model is first trained on window A and the
+scale model on its errors in window B. The final point model is refit on A+B (more market regimes; cut
+out-of-time bias from 4.7 to 4.1 bp on the dev world). Conformal calibration happens on a later window, so
+the coverage guarantee is unaffected by the refit.
+
+## D6. Conformal design
+* **Normalised scores** (error / predicted difficulty) give narrow ranges for liquid bonds and wide ones for
+  stale bonds: 39 bp vs 69 bp average 90% width.
+* **Mondrian by liquidity group** (days since the bond's own last trade: ≤7, ≤30, ≤120, >120 or never):
+  coverage is targeted per group, not just on average. Groups under 80 points are pooled with a neighbour.
+* **Asymmetric tails**: spreads blow out more than they collapse.
+* **Nested by construction** + a monotone pass: 80% ⊂ 90% ⊂ 95% ⊂ 99% always (tested).
+* **Finite-sample correction**: k = ceil((n+1)(1−α/2)); if n is too small for 99%, fall back to the pooled
+  distribution instead of returning an infinite range.
+* **Adaptive (ACI)** for streaming use: plain split conformal assumes the future looks like the past. After
+  the NBFC crash static coverage fell to 0.75; ACI held 0.90 (worst 5-day window 0.75 vs 0.47).
+
+## D7. Bad-print screen with confirmation
+A print more than 150 bp away from its rating/sector peers over the previous 20 days is quarantined. It is
+released only if another bond in the same sector moves the same way within 5 days (a real market move),
+and only from that day onward (no look-ahead). Result on the sample: every injected fat-finger print caught,
+no clean print falsely quarantined; a 0.2 crore fake print 250 bp off-market moves the valuation < 2 bp (test).
+
+## D8. Statistics that respect dependence
+Errors on the same day share market moves. Confidence intervals resample whole days (block bootstrap); model
+comparison uses Diebold-Mariano on daily mean losses with Newey-West variance. A plain binomial test would
+overstate certainty.
+
+## D9. Lean, reproducible build
+The PDF's 3 minutes include the build. Runtime image = numpy, pandas, scipy, LightGBM only; charts are
+hand-written SVG (removing matplotlib cut ~25 MB of downloads). QuantLib, MAPIE and scikit-learn live only
+in the test image. Exact pins, `uv.lock`, nothing newer than 2026-11-20, base images pinned by digest,
+LightGBM deterministic mode with fixed threads, Newton solver that freezes converged rows (results never
+depend on batch composition). Same numbers locally and in Docker.
+
+## D10. What we would do next (production)
+Real data adapters (NSE/BSE trade reports, FBIL/CCIL curves, rating-agency feeds); NSE holiday calendar;
+callable/put-able bonds via option-adjusted spreads; learned bond-similarity neighbours instead of
+rating×sector segments; online daily re-training to remove the remaining under-reaction to persistent
+trends (bias +1.5 bp on the sample); a service with model registry and drift monitoring.

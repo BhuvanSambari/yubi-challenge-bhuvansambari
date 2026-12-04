@@ -416,9 +416,9 @@
   "notes": []
  },
  "timing_seconds": {
-  "fit": 1.06,
-  "total": 2.29,
-  "end_to_end": 7.44
+  "fit": 1.2,
+  "total": 2.59,
+  "end_to_end": 8.51
  },
  "pass_bars": [
   {
@@ -447,17 +447,17 @@
   },
   {
    "check": "beats strongest baseline (last_trade_adj)",
-   "value": 0.0,
+   "value": 4.03e-47,
    "bar": "DM p < 0.05 and lower error",
    "pass": true
   }
  ],
  "benchmark": {
   "universe_bonds": 732,
-  "batch_seconds": 0.0702,
-  "batch_bonds_per_second": 10422.9,
-  "single_ms_p50": 24.37,
-  "single_ms_p95": 28.9,
-  "single_ms_p99": 32.63
+  "batch_seconds": 0.0869,
+  "batch_bonds_per_second": 8426.8,
+  "single_ms_p50": 28.36,
+  "single_ms_p95": 29.42,
+  "single_ms_p99": 29.76
  }
 }

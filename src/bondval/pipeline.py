@@ -266,7 +266,7 @@ def check_pass_bars(res: dict, bars: dict) -> list[dict]:
     if "beats_strongest_baseline_p" in bars:
         s = res["significance"][res["strongest_baseline"]]
         ok = s["dm_stat"] < 0 and s["p_value"] < bars["beats_strongest_baseline_p"]
-        add(f"beats strongest baseline ({res['strongest_baseline']})", round(s["p_value"], 5), ok, f"DM p < {bars['beats_strongest_baseline_p']} and lower error")
+        add(f"beats strongest baseline ({res['strongest_baseline']})", float(f"{s['p_value']:.2e}"), ok, f"DM p < {bars['beats_strongest_baseline_p']} and lower error")
     return out
 
 

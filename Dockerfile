@@ -19,9 +19,10 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.7@sha256:ba4857bf2a068e9bc0e64eed8563b06590
 WORKDIR /app
 
 # Dependencies first (cached layer), project code second.
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+COPY README.md ./
 COPY src ./src
 COPY config ./config
 COPY data ./data
