@@ -1,0 +1,25 @@
+{
+ "config": {
+  "seed": 2026,
+  "n_issuers": 220,
+  "n_bonds": 900,
+  "start": "2023-01-02",
+  "n_days": 520,
+  "snapshot_every": 5,
+  "scenario": "base",
+  "world": "standard",
+  "shock_day": 430,
+  "intensity_scale": 1.0,
+  "noise_scale": 1.0,
+  "fat_finger_rate": 0.002,
+  "unsupported_rate": 0.02
+ },
+ "rows": {
+  "bonds": 900,
+  "trades": 10464,
+  "gov_curve": 5720,
+  "ratings": 424,
+  "truth/fair_values": 82424,
+  "truth/trade_truth": 10464
+ }
+}

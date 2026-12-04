@@ -1,0 +1,21 @@
+# Pre-registered evaluation protocol.
+# Written BEFORE the first end-to-end evaluation run (2026-12-05 ~01:00 IST) and not tuned
+# afterwards. If a bar fails, the report says so; we do not move the bar.
+
+[split]
+# fractions of the trading calendar
+warmup = 0.10          # indices and matrix burn-in, no training targets
+train_a_end = 0.55     # point model
+train_b_end = 0.68     # scale (difficulty) model -- disjoint, so its targets are out-of-sample
+calib_end = 0.78       # conformal calibration
+# test = calib_end .. end of data (includes the stress shock day in stress scenarios)
+holdout_issuer_frac = 0.15   # issuers never seen in training or calibration
+
+[pass_bars]
+coverage_90_min = 0.87                 # test trades, normal market
+coverage_90_max = 0.94                 # over-wide ranges also fail
+worst_group_coverage_90_min = 0.85     # every liquidity group
+max_nesting_violations = 0
+max_point_outside_range = 0
+beats_strongest_baseline_p = 0.05      # Diebold-Mariano, absolute spread error, model vs best baseline
+max_build_and_run_seconds = 180        # checked by CI around `make run`
