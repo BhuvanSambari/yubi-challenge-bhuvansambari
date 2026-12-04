@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_FROZEN=1 \
+    UV_NO_CACHE=1 \
     OMP_NUM_THREADS=4 \
     PATH="/app/.venv/bin:${PATH}"
 
