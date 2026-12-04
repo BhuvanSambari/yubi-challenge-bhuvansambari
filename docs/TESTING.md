@@ -16,6 +16,7 @@
 6. **Stress.** Run `make stress` and open `reports/stress/stress_sector_crash.svg`. The grey line (static)
    dips after the shock; the orange line (adaptive) recovers. You should be able to explain why.
 7. **Generalisation.** Run `make full` and read `reports/full/full_summary.md`.
+8. **Against other algorithms.** Run `make benchmark` and compare with `docs/EVALUATION.md`.
 
 ## What the automated suite covers
 
@@ -28,4 +29,5 @@
 | Input contract | aliases and % units; each bad-row type rejected with its reason; clear fatal errors |
 | Conformal | order statistics; coverage on exchangeable data over 40 seeds; pooling; ACI after a shift; MAPIE match |
 | Invariants | no look-ahead (bit-exact); manipulation-resistant; deterministic; input-order invariant; +50 bp metamorphic shift; ordered and finite outputs; engine never imports simulator |
+| Benchmark | all 5 point estimators and 7 range methods run; ours beats the anchor; conformal methods calibrated and nested in width |
 | End-to-end | CLI output contract; coverage on 3 unseen seeds; repository layout; SUBMISSION.md ≤ 800 words |

@@ -10,7 +10,7 @@ DATA_ARGS = $(if $(SEED),--seed $(SEED),$(if $(DATA),--data /input,--data data/s
 DATA_MOUNT = $(if $(DATA),-v $(abspath $(DATA)):/input:ro,)
 LOCAL_DATA_ARGS = $(if $(SEED),--seed $(SEED),--data $(if $(DATA),$(DATA),data/sample))
 
-.PHONY: run test full stress build build-test local-run local-test lint sample golden
+.PHONY: run test full stress benchmark build build-test local-run local-test lint sample golden
 
 ## One command: build the image and run the end-to-end evaluation on sample data.
 run: build
@@ -25,6 +25,11 @@ test: build-test
 full: build
 	mkdir -p reports
 	docker run $(RUN_FLAGS) $(IMAGE) full --out reports/full
+
+## Our design vs alternative algorithms (ablation + CQR, Gaussian, plain conformal) on 6 unseen worlds.
+benchmark: build
+	mkdir -p reports
+	docker run $(RUN_FLAGS) $(IMAGE) benchmark --out reports/benchmark
 
 ## Stress scenarios only.
 stress: build

@@ -21,9 +21,10 @@ timed in CI and must stay under 180 s. Outputs land in `reports/`.
 | `make run` | build + fit + evaluate + value every bond + write reports |
 | `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
 | `make run DATA=/path/to/folder` | same, on **your own market data** (format below) |
-| `make test` | full test suite inside the container (56 tests; property tests generate 60–150 cases each) |
+| `make test` | full test suite inside the container (57 tests; property tests generate 60–150 cases each) |
 | `make stress` | four shock scenarios, static vs adaptive conformal |
 | `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
+| `make benchmark` | our design vs 6 alternative algorithms on 6 unseen worlds (`reports/benchmark/`) |
 | `make local-run`, `make local-test` | the same without Docker (uses `uv` and the same lockfile) |
 
 Value a single bond and see why:
@@ -46,6 +47,11 @@ Improvement vs the best baseline: 3.4–4.3 bp (95% day-block bootstrap), Diebol
 Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false alarm in 10,053 clean prints.
 Across 5 more unseen seeds: MAE 10.9–11.6 bp vs 14.1–14.7 bp, 90% coverage 0.89–0.93.
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
+
+**Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): lowest spread error of 5 point
+estimators (11.8 bp vs 12.1 linear, 15.9 anchor-only, 19.3 LightGBM without anchor); among 7 range methods the
+best worst-case coverage (stale-bond group never below 0.80, vs 0.65 for constant-width ranges), while
+CQR is ~2% better on interval score. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ![calibration](reports/calibration.svg)
 ![baselines](reports/baseline_error.svg)
@@ -110,7 +116,7 @@ just wider. With too little history to calibrate at all, it exits with code 2 an
 
 ## Testing
 
-`make test` runs 56 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+`make test` runs 57 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
 plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
 no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
 input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).

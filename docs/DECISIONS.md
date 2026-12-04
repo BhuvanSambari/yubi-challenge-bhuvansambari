@@ -79,3 +79,10 @@ Real data adapters (NSE/BSE trade reports, FBIL/CCIL curves, rating-agency feeds
 callable/put-able bonds via option-adjusted spreads; learned bond-similarity neighbours instead of
 rating×sector segments; online daily re-training to remove the remaining under-reaction to persistent
 trends (bias +1.5 bp on the sample); a service with model registry and drift monitoring.
+
+## D11. Benchmarked against alternatives, and not re-tuned on the test worlds
+`make benchmark` swaps one design choice at a time (no anchor, linear correction, no refit; Gaussian,
+plain, normalised and quantile-regression (CQR) ranges, symmetric tails) on 6 unseen worlds. Ours has the
+lowest point error and the best worst-group coverage; CQR is ~2% better on interval score on unseen worlds,
+while ours was better on the development world. Switching after seeing test results would be tuning on the
+test set, so the method stays and the result is reported as found. Details: `docs/EVALUATION.md`.

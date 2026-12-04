@@ -202,6 +202,66 @@ def cmd_full(args) -> int:
     return 0
 
 
+def cmd_benchmark(args) -> int:
+    """Our design vs common alternatives on several unseen worlds; mean over worlds + per world."""
+    from bondval.benchmark import run_benchmark
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    worlds = [(2026, "standard", "data/sample")] + [(s, "standard", None) for s in (101, 102, 103)]
+    worlds += [(201, "regime_switch", None), (201, "fat_tails", None)]
+    pts, rngs = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        for seed, world, path in worlds:
+            data = Path(path) if path else _simulate_to(seed, Path(tmp) / f"{world}_{seed}", "base", world)
+            r = run_benchmark(load_market(data))
+            tag = {"world": world, "seed": seed}
+            pts += [{**tag, **row} for row in r["points"]]
+            rngs += [{**tag, **row} for row in r["ranges"]]
+            print(f"{world} {seed}: n_test={r['n_test']}", flush=True)
+    P, R = pd.DataFrame(pts), pd.DataFrame(rngs)
+    _dump({"points": pts, "ranges": rngs}, out / "benchmark.json")
+    porder = list(dict.fromkeys(P["method"]))
+    rorder = list(dict.fromkeys(R["method"]))
+    pm = P.groupby("method", sort=False).agg(
+        mae_bps=("mae_bps", "mean"), rmse_bps=("rmse_bps", "mean"), bias_bps=("bias_bps", "mean"),
+        stale_mae=("stale_mae", "mean"),
+        worlds_ours_better_p05=("dm_p_vs_ours", lambda s: int(((s < 0.05) & P.loc[s.index, "ours_better"]).sum())),
+    ).loc[porder].round(2).reset_index()
+    pm["worlds_ours_better_p05"] = pm["worlds_ours_better_p05"].astype(object)
+    pm.loc[pm["method"] == "ours", "worlds_ours_better_p05"] = "-"
+    cols = ["cov90", "worst_group_cov90", "group_gap90", "width90", "iscore90", "cov80", "cov95", "iscore80",
+            "iscore95", "width_err_spearman"]
+    rm = R.groupby("method", sort=False)[cols].mean().loc[rorder].round(3).reset_index()
+    rm["worst_group_cov90_min"] = R.groupby("method", sort=False)["worst_group_cov90"].min().loc[rorder].round(3).values
+    md = [
+        "# Benchmark: our design vs alternatives",
+        "",
+        f"Mean over {len(worlds)} worlds never used in development (seed 2026 sample, seeds 101-103, "
+        "regime-switch and fat-tail worlds). Same splits, same calibration window, same test window for every method.",
+        "",
+        "## Point estimate (spread, bp; lower is better)",
+        "",
+        "`worlds_ours_better_p05` = worlds where ours has lower error with Diebold-Mariano p < 0.05.",
+        "",
+        _markdown_table(pm),
+        "## Confidence ranges (all around the same point estimate)",
+        "",
+        "Targets: cov80 = 0.80, cov90 = 0.90, cov95 = 0.95. `worst_group_cov90` = lowest coverage across "
+        "liquidity groups (mean over worlds; `_min` = worst world). `iscore` = Winkler interval score (lower is better).",
+        "",
+        _markdown_table(rm),
+        "## Per world",
+        "",
+        _markdown_table(P[["world", "seed", "method", "mae_bps", "bias_bps"]].round(2)),
+        _markdown_table(R[["world", "seed", "method", "cov90", "worst_group_cov90", "width90", "iscore90"]].round(3)),
+    ]
+    (out / "benchmark.md").write_text("\n".join(md))
+    print(pm.to_string(index=False))
+    print(rm.to_string(index=False))
+    return 0
+
+
 def _markdown_table(df: pd.DataFrame) -> str:
     """Plain markdown table (pandas.to_markdown needs the optional `tabulate` package)."""
     head = "| " + " | ".join(map(str, df.columns)) + " |"
@@ -233,13 +293,15 @@ def main(argv: list[str] | None = None) -> int:
     st = sub.add_parser("stress", help="four stress scenarios: static vs adaptive conformal")
     st.add_argument("--seed", type=int, default=301)
     st.add_argument("--out", default="reports/stress")
+    bm = sub.add_parser("benchmark", help="our design vs alternative algorithms on unseen worlds")
+    bm.add_argument("--out", default="reports/benchmark")
     f = sub.add_parser("full", help="multi-seed + sealed worlds summary")
     f.add_argument("--out", default="reports/full")
     args = p.parse_args(argv)
     if args.cmd == "run" and not args.data and args.seed is None:
         args.data = "data/sample"
     try:
-        return {"run": cmd_run, "value": cmd_value, "simulate": cmd_simulate, "stress": cmd_stress, "full": cmd_full}[args.cmd](args)
+        return {"run": cmd_run, "value": cmd_value, "simulate": cmd_simulate, "stress": cmd_stress, "full": cmd_full, "benchmark": cmd_benchmark}[args.cmd](args)
     except DataError as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2

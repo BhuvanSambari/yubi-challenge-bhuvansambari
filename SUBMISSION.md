@@ -15,13 +15,13 @@ A risk analyst marking a portfolio:
 1. Drops CSVs (bonds, trades, G-sec curve, ratings) into a folder; bad rows are rejected with reasons.
 2. Runs `make run DATA=folder`; gets a clean price, spread, DV01 and 50–99% ranges per bond plus flags
    (`stale`, `no_own_trades`).
-3. Wide range = treat the mark with caution; `bondval value --isin X` explains the anchor used.
+3. Wide range = mark with caution; `bondval value --isin X` explains the anchor.
 
 Trade-offs: model **spreads** (rates and credit separated); learn a **residual on a rule-based anchor**
 (trees cannot extrapolate levels); **conformal** ranges (distribution-free guarantee) instead of assumed normal errors.
 
 ## 3. User Interface Design
-CLI plus a self-contained `report.html` (calibration curve, error by liquidity, baselines, stress).
+CLI plus a self-contained `report.html` (calibration, liquidity, baselines, stress charts).
 Input errors give one line and exit code 2, not a traceback.
 
 ## 4. System Architecture & Technical Approach
@@ -37,7 +37,7 @@ CSV → validation → pricing → market state → point-in-time features → m
   corrected, nested; adaptive conformal (ACI) under drift.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (56 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+Tested (57 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
 positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
 shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed thread counts and a
 solver that freezes converged rows make results independent of batch composition and threading.
@@ -45,7 +45,7 @@ Edge/adversarial: fat-finger and manipulative prints (a 0.2 cr print 250 bp off 
 zero-coupon, stubs, leap years, unknown ISINs, callables/floaters rejected, missing columns, small markets.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Reported only on worlds unused in development (dev = seed 42).
+Only worlds unused in development (dev = seed 42).
 
 | Sample market (seed 2026), test window | Model | Best baseline |
 |---|---|---|
@@ -58,9 +58,11 @@ Reported only on worlds unused in development (dev = seed 42).
 * Stale bonds 15.8 bp / 0.93; unseen issuers 0.87; bad-print screen 15/15 caught, 1 false alarm in 10,053.
 * Seeds 101–105: MAE 10.9–11.6 vs 14.1–14.7. Sector crash: static 0.77, ACI 0.90. 37/40 pass bars
   (misses: seed 105 worst group 0.84; regime-switch static 0.83, ACI 0.90).
+* vs 6 alternatives (`docs/EVALUATION.md`): lowest MAE (linear 12.1, no-anchor 19.3); best worst-group
+  coverage (≥ 0.80 vs 0.65 constant-width); CQR ~2% better interval score.
 * 10.4k bonds/s batch; 24 ms single bond; ~7 s end to end; cold build+run 35 s (GitHub CI).
 * Environment: AMD Ryzen 7 5800HS (16 threads), 15 GB, Python 3.13.18, Docker 29, 4 OpenMP threads.
-  Data: 900 bonds, 220 issuers, 2 years, ~10k trades, 0.15% injected bad prints.
+  Data: 900 bonds, 220 issuers, 2 years, ~10k trades.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 * Simulator measures calibration against truth but encodes my assumptions; the CSV contract accepts real
