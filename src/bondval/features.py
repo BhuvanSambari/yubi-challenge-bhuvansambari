@@ -186,7 +186,8 @@ class MarketState:
         gov = np.full(len(d), np.nan)
         gov[has_curve] = self.curves.yield_at(d[has_curve], tau[has_curve])
         t["b"], t["day"], t["tau"], t["yield"] = b, d, tau, y
-        t["spread"] = (y - gov) * 1e4
+        # rounded to 1e-4 bp: SIMD/libm last-bit differences between CPUs must not move tree splits
+        t["spread"] = np.round((y - gov) * 1e4, 4)
         t["issuer_id"] = self.md.bonds["issuer_id"].to_numpy()[b]
         t["sector"] = self.md.bonds["sector"].to_numpy()[b]
         t["notch"] = self.notch_asof(t["issuer_id"].to_numpy(), d, inclusive=False)

@@ -45,23 +45,23 @@ uv run bondval value --data data/sample --isin INE08100001
 | | Model | Strongest baseline (last trade + market move) |
 |---|---|---|
 | Spread error, MAE | **10.0 bp** | 15.5 bp |
-| 90% range coverage (target 0.90) | **0.912** | 0.894 |
-| 90% range width | **44.2 bp** | 61.8 bp |
-| 99% range coverage (target 0.99) | **0.993** | 0.991 |
+| 90% range coverage (target 0.90) | **0.909** | 0.894 |
+| 90% range width | **44.6 bp** | 61.8 bp |
+| 99% range coverage (target 0.99) | **0.991** | 0.991 |
 | Spread error vs hidden true value | **8.5 bp** (price 0.28 per ₹100) | 15.4 bp |
 
-Improvement vs the best baseline: 5.0–5.9 bp (95% day-block bootstrap), Diebold-Mariano p = 7e-81.
+Improvement vs the best baseline: 5.0–5.9 bp (95% day-block bootstrap), Diebold-Mariano p = 2e-81.
 Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false alarm in 10,053 clean prints.
-Across 5 more unseen seeds: MAE 9.4–10.2 bp vs 14.1–14.7 bp, 90% coverage 0.91–0.92; 39 of 40 pass bars met
-(the miss: wide-spread world, worst liquidity group 0.84 vs the 0.85 bar).
+Across 5 more unseen seeds: MAE 9.4–10.2 bp vs 14.1–14.7 bp, 90% coverage 0.91–0.92; all 40 pass bars met
+across the 8 extra worlds (tightest: wide-spread world, worst liquidity group 0.854 vs the 0.85 bar).
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
 
 **Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): the anchor-plus-correction design
 beats anchor-only (15.9 bp) and LightGBM without an anchor (18.9 bp) everywhere. With the state-space features
 a *linear* correction is now as good as LightGBM (10.3 vs 10.4 bp; linear significantly better in 1 of 6
 worlds), reported as found rather than hidden. Among 7 range methods, all normalised ones are within 2% on
-interval score (CQR best, 57.7 vs 59.0) and keep the worst liquidity group at 0.86 or above in every world,
-vs 0.75 for constant-width ranges. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+interval score (CQR best, 57.8 vs 58.9); ours keeps the worst liquidity group highest in the hardest world
+(0.87; CQR 0.82), vs 0.76 for constant-width ranges. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ![calibration](reports/calibration.svg)
 ![baselines](reports/baseline_error.svg)

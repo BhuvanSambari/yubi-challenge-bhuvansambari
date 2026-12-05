@@ -55,7 +55,7 @@ so only the range method differs. Full tables: `reports/benchmark/benchmark.md`.
 | LightGBM on spread level, no anchor | 18.9 | 21.4 | 6 / 6 |
 | Linear (ridge) correction of the anchor | **10.3** | **11.5** | 0 / 6 (ridge significantly better in 1 / 6) |
 | Ours without the A+B refit | 10.4 | 11.6 | 1 / 6 |
-| Ours without the online bias correction | 10.4 | 11.6 | 1 / 6 |
+| Ours without the online bias correction | 10.4 | 11.6 | 2 / 6 |
 | **Ours** (LightGBM correction) | 10.4 | 11.6 | – |
 
 Reading: the anchor is the key design choice (dropping it costs 8.5 bp; trees cannot extrapolate levels).
@@ -63,27 +63,27 @@ The learned correction adds ~5.5 bp over the anchor. Since the joint state-space
 a linear correction captures all of it: ridge is 0.1 bp lower on average and significantly better in the
 sample world. I report this rather than switch after seeing these worlds; a ridge or blended correction,
 chosen on development worlds and checked on fresh sealed ones, is the first next step. The online bias
-correction still removes half of the residual bias (+0.22 → +0.11 bp).
+correction still halves the residual bias (+0.21 → +0.11 bp).
 
 **Confidence ranges (90%)**
 
 | Method | Coverage | Worst group (mean / worst world) | Width | Interval score |
 |---|---|---|---|---|
-| Gaussian, constant width | 0.906 | 0.849 / **0.761** | 43.9 | 58.7 |
-| Gaussian with difficulty model | 0.915 | 0.895 / **0.880** | 47.5 | 58.8 |
-| Split conformal, absolute residual | 0.894 | 0.828 / **0.749** | 42.0 | 58.7 |
-| Normalised conformal | 0.903 | 0.885 / 0.857 | 45.5 | 58.5 |
-| CQR (Romano et al. 2019) | 0.893 | 0.877 / 0.815 | 42.2 | **57.7** |
-| Ours, symmetric tails (ablation) | 0.907 | 0.886 / 0.864 | 46.3 | 58.7 |
-| **Ours** (normalised, Mondrian, asymmetric, shrunk tails) | 0.911 | 0.891 / 0.867 | 47.0 | 59.0 |
+| Gaussian, constant width | 0.906 | 0.843 / **0.757** | 43.9 | 58.7 |
+| Gaussian with difficulty model | 0.915 | 0.893 / 0.864 | 47.2 | 58.7 |
+| Split conformal, absolute residual | 0.898 | 0.834 / **0.757** | 42.5 | 58.7 |
+| Normalised conformal | 0.902 | 0.881 / 0.852 | 45.2 | 58.4 |
+| CQR (Romano et al. 2019) | 0.895 | 0.878 / 0.819 | 42.5 | **57.8** |
+| Ours, symmetric tails (ablation) | 0.902 | 0.871 / 0.852 | 45.8 | 58.7 |
+| **Ours** (normalised, Mondrian, asymmetric, shrunk tails) | 0.907 | 0.880 / **0.867** | 46.4 | 58.9 |
 
 Reading, honestly:
 * Every calibrated method hits ~0.90 on average; the **difference is in the worst case**. Constant-width
-  methods give stale bonds only 75% coverage in the hardest world; every normalised method stays at 0.86+.
-  The difficulty model (shared by all normalised methods) does the work; our Mondrian asymmetric layer is
-  not better than plain normalised conformal here.
-* On interval score all methods are within 2%; CQR is best but has the weakest worst-world group (0.815).
-* At 95% the asymmetric tails are noisier (each tail uses half the scores): interval score 71.1 vs 68.8 for
+  methods give stale bonds only 76% coverage in the hardest world; normalised methods stay at 0.82–0.87,
+  ours highest. The difficulty model (shared by all normalised methods) does most of the work; our
+  Mondrian asymmetric layer adds little over plain normalised conformal.
+* On interval score all methods are within 2%; CQR is best but has the weakest worst-world group (0.819).
+* At 95% the asymmetric tails are noisier (each tail uses half the scores): interval score 71.3 vs 68.8 for
   CQR.
 
 ## 3b. Second-round improvements: champion vs challenger
@@ -120,15 +120,15 @@ seeds 801–812 (by 0.0001) and was not merged. The final version was then run o
 
 | Sealed worlds (mean of 12) | Previous (D12) | Current (D13) |
 |---|---|---|
-| Spread MAE | 12.30 | **11.10** (better in 12 / 12, Diebold-Mariano p < 0.05 in 12) |
-| 90% coverage / worst group | 0.889 / 0.857 | **0.908 / 0.876** |
+| Spread MAE | 12.30 | **11.09** (better in 12 / 12, Diebold-Mariano p < 0.05 in 12) |
+| 90% coverage / worst group | 0.889 / 0.857 | **0.908 / 0.878** |
 | 90% width | 50.9 | **49.2** |
-| Interval score 90% | 73.8 | **67.0** |
-| Sector-crash world: coverage / worst group | 0.79 / 0.64 | **0.89 / 0.82** |
+| Interval score 90% | 73.8 | **67.2** |
+| Sector-crash world: coverage / worst group | 0.79 / 0.64 | **0.89 / 0.83** |
 
 Stress scenarios (`make stress`, static 90% coverage): sector crash 0.76 → **0.85**, liquidity drought
-0.88 → **0.92**, rate shock 0.90 → 0.92, downgrade wave 0.90 → 0.92; adaptive coverage stays at 0.90.
-Cost: about 2 s more per run; in one world the worst liquidity group fell from 0.86 to 0.81.
+0.88 → **0.91**, rate shock 0.90 → 0.92, downgrade wave 0.90 → 0.92; adaptive coverage stays at 0.90.
+Cost: about 2 s more per run; in one world the worst liquidity group fell from 0.86 to 0.83 (lower in 4 of 12).
 Details: `docs/DECISIONS.md`, D13.
 
 ## 4. How to evaluate it yourself (about 10 minutes)
@@ -147,7 +147,7 @@ Details: `docs/DECISIONS.md`, D13.
 * Results are on simulated data; the simulator encodes my assumptions about the market.
 * Ranges target traded prices (including print noise), so they over-cover the noise-free true value
   (0.97 at the 90% level).
-* Regime-switch world: static 90% coverage 0.85 and worst group 0.81 miss pass bars (2 of 40 checks); adaptive coverage 0.90.
-* Small positive bias (≈ +0.3 to +0.6 bp after the online correction): the model still under-reacts to persistent trends.
-* After a sector crash static coverage falls to 0.73 for the rest of the window; adaptive conformal restores 0.90 within about a week.
+* Wide-spread world: worst liquidity group 0.854, just above the 0.85 bar; all 40 pass-bar checks in the 8 extra worlds pass.
+* Residual bias after the online correction is small but not zero: +0.0 to +0.4 bp in standard worlds, +0.8 in the regime-switch world, −1.1 with fat tails (persistent trends are under-tracked).
+* After a sector crash static coverage falls to 0.85 for the rest of the window (worst 5 days 0.57); adaptive conformal restores 0.90 within about a week.
 * Holidays are weekends only; callable, floating and amortising bonds are out of scope.
