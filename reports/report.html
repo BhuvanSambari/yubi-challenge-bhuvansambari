@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Illiquid bond valuation report</title><style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1f2933;background:#fff}h1{font-size:22px}h2{font-size:17px;margin-top:28px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border-bottom:1px solid #e4e7eb;padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}svg{max-width:100%;height:auto;margin:8px 0;display:block}.wrap{overflow-x:auto}</style></head><body><h1>Illiquid bond valuation report</h1><p>Test targets: 1,973 bond-day trade prints after the calibration window (4,535 training, 822 calibration). Strongest baseline: <b>last_trade_adj</b>.</p><h2>Pre-registered pass bars</h2><table><thead><tr><th>check</th><th>value</th><th>bar</th><th>pass</th></tr></thead><tbody><tr><td>coverage_90 in band</td><td>0.913</td><td>[0.87, 0.94]</td><td>True</td></tr><tr><td>worst liquidity group coverage_90</td><td>0.895</td><td>&gt;= 0.85</td><td>True</td></tr><tr><td>nesting violations</td><td>0</td><td>&lt;= 0</td><td>True</td></tr><tr><td>point estimate outside its range</td><td>0</td><td>&lt;= 0</td><td>True</td></tr><tr><td>beats strongest baseline (last_trade_adj)</td><td>0.000</td><td>DM p &lt; 0.05 and lower error</td><td>True</td></tr></tbody></table><h2>Model vs baselines (test trades)</h2><div class='wrap'><table><thead><tr><th>method</th><th>mae_bps</th><th>rmse_bps</th><th>bias_bps</th><th>coverage_80</th><th>coverage_90</th><th>coverage_95</th><th>coverage_99</th><th>width_90_bps</th><th>interval_score_90</th></tr></thead><tbody><tr><td>model</td><td>10.02</td><td>12.84</td><td>0.15</td><td>0.799</td><td>0.913</td><td>0.957</td><td>0.993</td><td>45.13</td><td>55.23</td></tr><tr><td>last_trade</td><td>15.66</td><td>22.61</td><td>1.48</td><td>0.759</td><td>0.879</td><td>0.951</td><td>0.990</td><td>59.95</td><td>96.42</td></tr><tr><td>last_trade_adj</td><td>15.45</td><td>19.58</td><td>-0.28</td><td>0.797</td><td>0.894</td><td>0.945</td><td>0.991</td><td>61.79</td><td>81.58</td></tr><tr><td>waterfall</td><td>15.52</td><td>20.48</td><td>-0.39</td><td>0.808</td><td>0.901</td><td>0.954</td><td>0.988</td><td>65.05</td><td>86.33</td></tr></tbody></table></div><h2>By liquidity group</h2><div class='wrap'><table><thead><tr><th>group</th><th>n</th><th>mae_bps</th><th>coverage_80</th><th>coverage_90</th><th>coverage_95</th><th>width_90_bps</th></tr></thead><tbody><tr><td>fresh</td><td>370</td><td>8.81</td><td>0.795</td><td>0.895</td><td>0.965</td><td>36.2</td></tr><tr><td>recent</td><td>628</td><td>9.39</td><td>0.779</td><td>0.911</td><td>0.960</td><td>42.6</td></tr><tr><td>stale</td><td>710</td><td>10.46</td><td>0.796</td><td>0.913</td><td>0.951</td><td>46.8</td></tr><tr><td>very_stale</td><td>265</td><td>12.00</td><td>0.860</td><td>0.943</td><td>0.958</td><td>59.0</td></tr></tbody></table></div><h2>Against the hidden true value (simulation only)</h2><p>17,401 bond-days. Spread MAE 8.53 bp; clean-price MAE 0.282 per 100 face. Coverage of the true value: 80% range 0.918, 90% range 0.972, 99% range 0.995. Baseline spread MAE: last_trade 17.09, last_trade_adj 15.36, waterfall 15.71.</p><h2>Charts</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11">
+<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Illiquid bond valuation report</title><style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1f2933;background:#fff}h1{font-size:22px}h2{font-size:17px;margin-top:28px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border-bottom:1px solid #e4e7eb;padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}svg{max-width:100%;height:auto;margin:8px 0;display:block}.wrap{overflow-x:auto}</style></head><body><h1>Illiquid bond valuation report</h1><p>Test targets: 1,973 bond-day trade prints after the calibration window (4,535 training, 822 calibration). Strongest baseline: <b>last_trade_adj</b>.</p><h2>Pre-registered pass bars</h2><table><thead><tr><th>check</th><th>value</th><th>bar</th><th>pass</th></tr></thead><tbody><tr><td>coverage_90 in band</td><td>0.912</td><td>[0.87, 0.94]</td><td>True</td></tr><tr><td>worst liquidity group coverage_90</td><td>0.897</td><td>&gt;= 0.85</td><td>True</td></tr><tr><td>nesting violations</td><td>0</td><td>&lt;= 0</td><td>True</td></tr><tr><td>point estimate outside its range</td><td>0</td><td>&lt;= 0</td><td>True</td></tr><tr><td>beats strongest baseline (last_trade_adj)</td><td>0.000</td><td>DM p &lt; 0.05 and lower error</td><td>True</td></tr></tbody></table><h2>Model vs baselines (test trades)</h2><div class='wrap'><table><thead><tr><th>method</th><th>mae_bps</th><th>rmse_bps</th><th>bias_bps</th><th>coverage_80</th><th>coverage_90</th><th>coverage_95</th><th>coverage_99</th><th>width_90_bps</th><th>interval_score_90</th></tr></thead><tbody><tr><td>model</td><td>10.01</td><td>12.83</td><td>0.18</td><td>0.810</td><td>0.912</td><td>0.957</td><td>0.992</td><td>44.23</td><td>54.55</td></tr><tr><td>last_trade</td><td>15.66</td><td>22.61</td><td>1.48</td><td>0.759</td><td>0.879</td><td>0.951</td><td>0.990</td><td>59.95</td><td>96.42</td></tr><tr><td>last_trade_adj</td><td>15.45</td><td>19.58</td><td>-0.28</td><td>0.797</td><td>0.894</td><td>0.945</td><td>0.991</td><td>61.79</td><td>81.58</td></tr><tr><td>waterfall</td><td>15.52</td><td>20.48</td><td>-0.39</td><td>0.808</td><td>0.901</td><td>0.954</td><td>0.988</td><td>65.05</td><td>86.33</td></tr></tbody></table></div><h2>By liquidity group</h2><div class='wrap'><table><thead><tr><th>group</th><th>n</th><th>mae_bps</th><th>coverage_80</th><th>coverage_90</th><th>coverage_95</th><th>width_90_bps</th></tr></thead><tbody><tr><td>fresh</td><td>370</td><td>8.84</td><td>0.824</td><td>0.897</td><td>0.965</td><td>35.6</td></tr><tr><td>recent</td><td>628</td><td>9.36</td><td>0.795</td><td>0.914</td><td>0.951</td><td>42.7</td></tr><tr><td>stale</td><td>710</td><td>10.45</td><td>0.790</td><td>0.907</td><td>0.954</td><td>45.3</td></tr><tr><td>very_stale</td><td>265</td><td>12.00</td><td>0.883</td><td>0.943</td><td>0.970</td><td>57.1</td></tr></tbody></table></div><h2>Against the hidden true value (simulation only)</h2><p>17,401 bond-days. Spread MAE 8.54 bp; clean-price MAE 0.283 per 100 face. Coverage of the true value: 80% range 0.919, 90% range 0.968, 99% range 0.994. Baseline spread MAE: last_trade 17.09, last_trade_adj 15.36, waterfall 15.71.</p><h2>Charts</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11">
 <rect width="640" height="300" fill="#ffffff"/>
 <text x="60" y="22" font-size="14" font-weight="600" fill="#1f2933">Calibration: promised vs observed coverage</text>
 <line x1="60" x2="620" y1="252.0" y2="252.0" stroke="#e4e7eb"/>
@@ -22,24 +22,24 @@
 <text x="340.0" y="290" text-anchor="middle" fill="#1f2933">promised coverage</text>
 <text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">observed coverage</text>
 <polyline fill="none" stroke="#9aa3b2" stroke-width="2.2" stroke-dasharray="5 4" points="60.0,252.0 620.0,40.0"/>
-<polyline fill="none" stroke="#2f6fdf" stroke-width="2.2" stroke-dasharray="" points="116.0,232.6 172.0,214.0 228.0,193.9 284.0,172.7 340.0,149.3 396.0,126.3 452.0,101.2 508.0,82.7 564.0,58.5 592.0,49.0 614.4,41.4"/>
-<circle cx="116.0" cy="232.6" r="3.2" fill="#2f6fdf"/>
-<circle cx="172.0" cy="214.0" r="3.2" fill="#2f6fdf"/>
-<circle cx="228.0" cy="193.9" r="3.2" fill="#2f6fdf"/>
-<circle cx="284.0" cy="172.7" r="3.2" fill="#2f6fdf"/>
-<circle cx="340.0" cy="149.3" r="3.2" fill="#2f6fdf"/>
+<polyline fill="none" stroke="#2f6fdf" stroke-width="2.2" stroke-dasharray="" points="116.0,233.5 172.0,214.2 228.0,194.7 284.0,172.9 340.0,151.4 396.0,126.3 452.0,101.4 508.0,80.2 564.0,58.6 592.0,49.1 614.4,41.7"/>
+<circle cx="116.0" cy="233.5" r="3.2" fill="#2f6fdf"/>
+<circle cx="172.0" cy="214.2" r="3.2" fill="#2f6fdf"/>
+<circle cx="228.0" cy="194.7" r="3.2" fill="#2f6fdf"/>
+<circle cx="284.0" cy="172.9" r="3.2" fill="#2f6fdf"/>
+<circle cx="340.0" cy="151.4" r="3.2" fill="#2f6fdf"/>
 <circle cx="396.0" cy="126.3" r="3.2" fill="#2f6fdf"/>
-<circle cx="452.0" cy="101.2" r="3.2" fill="#2f6fdf"/>
-<circle cx="508.0" cy="82.7" r="3.2" fill="#2f6fdf"/>
-<circle cx="564.0" cy="58.5" r="3.2" fill="#2f6fdf"/>
-<circle cx="592.0" cy="49.0" r="3.2" fill="#2f6fdf"/>
-<circle cx="614.4" cy="41.4" r="3.2" fill="#2f6fdf"/>
-<polyline fill="none" stroke="#e07b39" stroke-width="2.2" stroke-dasharray="2 3" points="340.0,117.9 508.0,57.5 564.0,46.0 592.0,43.5 614.4,41.1"/>
-<circle cx="340.0" cy="117.9" r="3.2" fill="#e07b39"/>
-<circle cx="508.0" cy="57.5" r="3.2" fill="#e07b39"/>
-<circle cx="564.0" cy="46.0" r="3.2" fill="#e07b39"/>
-<circle cx="592.0" cy="43.5" r="3.2" fill="#e07b39"/>
-<circle cx="614.4" cy="41.1" r="3.2" fill="#e07b39"/>
+<circle cx="452.0" cy="101.4" r="3.2" fill="#2f6fdf"/>
+<circle cx="508.0" cy="80.2" r="3.2" fill="#2f6fdf"/>
+<circle cx="564.0" cy="58.6" r="3.2" fill="#2f6fdf"/>
+<circle cx="592.0" cy="49.1" r="3.2" fill="#2f6fdf"/>
+<circle cx="614.4" cy="41.7" r="3.2" fill="#2f6fdf"/>
+<polyline fill="none" stroke="#e07b39" stroke-width="2.2" stroke-dasharray="2 3" points="340.0,120.8 508.0,57.2 564.0,46.7 592.0,43.3 614.4,41.4"/>
+<circle cx="340.0" cy="120.8" r="3.2" fill="#e07b39"/>
+<circle cx="508.0" cy="57.2" r="3.2" fill="#e07b39"/>
+<circle cx="564.0" cy="46.7" r="3.2" fill="#e07b39"/>
+<circle cx="592.0" cy="43.3" r="3.2" fill="#e07b39"/>
+<circle cx="614.4" cy="41.4" r="3.2" fill="#e07b39"/>
 <line x1="74" x2="96" y1="54" y2="54" stroke="#9aa3b2" stroke-width="2.5" stroke-dasharray="5 4"/>
 <text x="102" y="58" fill="#1f2933">perfect calibration</text>
 <line x1="74" x2="96" y1="70" y2="70" stroke="#2f6fdf" stroke-width="2.5" stroke-dasharray=""/>
@@ -58,8 +58,8 @@
 <line x1="527.8" x2="527.8" y1="40" y2="176" stroke="#e4e7eb"/>
 <text x="527.8" y="192" text-anchor="middle" fill="#6b7280">15</text>
 <text x="122" y="63" text-anchor="end" fill="#1f2933">model</text>
-<rect x="130" y="48" width="265.6" height="22" fill="#2f6fdf"/>
-<text x="401.6" y="63" fill="#1f2933">10.02</text>
+<rect x="130" y="48" width="265.5" height="22" fill="#2f6fdf"/>
+<text x="401.5" y="63" fill="#1f2933">10.01</text>
 <text x="122" y="97" text-anchor="end" fill="#1f2933">last_trade</text>
 <rect x="130" y="82" width="415.3" height="22" fill="#9aa3b2"/>
 <text x="551.3" y="97" fill="#1f2933">15.66</text>
@@ -82,8 +82,8 @@
 <line x1="513.0" x2="513.0" y1="40" y2="176" stroke="#e4e7eb"/>
 <text x="513.0" y="192" text-anchor="middle" fill="#6b7280">60</text>
 <text x="122" y="63" text-anchor="end" fill="#1f2933">model</text>
-<rect x="130" y="48" width="288.1" height="22" fill="#2f6fdf"/>
-<text x="424.1" y="63" fill="#1f2933">45.1</text>
+<rect x="130" y="48" width="282.3" height="22" fill="#2f6fdf"/>
+<text x="418.3" y="63" fill="#1f2933">44.2</text>
 <text x="122" y="97" text-anchor="end" fill="#1f2933">last_trade</text>
 <rect x="130" y="82" width="382.7" height="22" fill="#9aa3b2"/>
 <text x="518.7" y="97" fill="#1f2933">60.0</text>
@@ -109,12 +109,12 @@
 <text x="550.0" y="268" text-anchor="middle" fill="#6b7280">very_stale (n=265)</text>
 <text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
 <text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">mean absolute error (bp)</text>
-<rect x="88.0" y="116.6" width="84.0" height="135.4" fill="#2f6fdf"/>
-<text x="130.0" y="111.6" text-anchor="middle" fill="#1f2933">8.8</text>
-<rect x="228.0" y="107.7" width="84.0" height="144.3" fill="#2f6fdf"/>
-<text x="270.0" y="102.7" text-anchor="middle" fill="#1f2933">9.4</text>
-<rect x="368.0" y="91.4" width="84.0" height="160.6" fill="#2f6fdf"/>
-<text x="410.0" y="86.4" text-anchor="middle" fill="#1f2933">10.5</text>
+<rect x="88.0" y="116.2" width="84.0" height="135.8" fill="#2f6fdf"/>
+<text x="130.0" y="111.2" text-anchor="middle" fill="#1f2933">8.8</text>
+<rect x="228.0" y="108.2" width="84.0" height="143.8" fill="#2f6fdf"/>
+<text x="270.0" y="103.2" text-anchor="middle" fill="#1f2933">9.4</text>
+<rect x="368.0" y="91.5" width="84.0" height="160.5" fill="#2f6fdf"/>
+<text x="410.0" y="86.5" text-anchor="middle" fill="#1f2933">10.4</text>
 <rect x="508.0" y="67.7" width="84.0" height="184.3" fill="#2f6fdf"/>
 <text x="550.0" y="62.7" text-anchor="middle" fill="#1f2933">12.0</text>
 </svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="11">
@@ -138,12 +138,12 @@
 <text x="550.0" y="268" text-anchor="middle" fill="#6b7280">very_stale (n=265)</text>
 <text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
 <text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">observed coverage</text>
-<rect x="88.0" y="84.7" width="84.0" height="167.3" fill="#2f6fdf"/>
-<text x="130.0" y="79.7" text-anchor="middle" fill="#1f2933">0.895</text>
-<rect x="228.0" y="77.8" width="84.0" height="174.2" fill="#2f6fdf"/>
-<text x="270.0" y="72.8" text-anchor="middle" fill="#1f2933">0.911</text>
-<rect x="368.0" y="77.0" width="84.0" height="175.0" fill="#2f6fdf"/>
-<text x="410.0" y="72.0" text-anchor="middle" fill="#1f2933">0.913</text>
+<rect x="88.0" y="83.5" width="84.0" height="168.5" fill="#2f6fdf"/>
+<text x="130.0" y="78.5" text-anchor="middle" fill="#1f2933">0.897</text>
+<rect x="228.0" y="76.5" width="84.0" height="175.5" fill="#2f6fdf"/>
+<text x="270.0" y="71.5" text-anchor="middle" fill="#1f2933">0.914</text>
+<rect x="368.0" y="79.4" width="84.0" height="172.6" fill="#2f6fdf"/>
+<text x="410.0" y="74.4" text-anchor="middle" fill="#1f2933">0.907</text>
 <rect x="508.0" y="64.0" width="84.0" height="188.0" fill="#2f6fdf"/>
 <text x="550.0" y="59.0" text-anchor="middle" fill="#1f2933">0.943</text>
 <line x1="60" x2="620" y1="82.4" y2="82.4" stroke="#1f2933" stroke-dasharray="5 4"/>
@@ -166,13 +166,13 @@
 <text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
 <text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">90% coverage, 10-day rolling</text>
 <line x1="60" x2="620" y1="75.3" y2="75.3" stroke="#1f2933" stroke-dasharray="5 4"/>
-<polyline fill="none" stroke="#9aa3b2" stroke-width="2.2" stroke-dasharray="" points="67.1,79.3 70.6,79.8 74.2,83.6 84.8,76.4 88.4,74.5 91.9,73.8 95.4,76.5 99.0,75.3 109.6,75.3 113.2,69.9 116.7,67.7 120.3,70.1 123.8,66.3 134.4,66.3 138.0,68.6 141.5,68.0 145.1,63.3 148.6,61.0 159.2,72.7 162.8,75.9 166.3,73.1 169.9,71.6 173.4,72.7 184.1,79.8 187.6,77.1 191.1,78.4 194.7,80.6 198.2,84.5 208.9,78.6 212.4,78.2 215.9,80.0 219.5,77.3 223.0,77.3 233.7,73.7 237.2,75.6 240.8,72.1 244.3,68.7 247.8,68.5 258.5,68.5 262.0,67.5 265.6,65.7 269.1,66.3 272.7,68.2 283.3,64.7 286.8,60.8 290.4,65.1 293.9,66.8 297.5,66.3 308.1,62.8 311.6,62.2 315.2,64.2 318.7,64.5 322.3,59.5 332.9,62.7 336.5,64.4 340.0,63.5 343.5,64.8 347.1,63.3 357.7,60.9 361.3,58.3 364.8,57.8 368.4,60.0 371.9,60.0 382.5,64.8 386.1,65.0 389.6,61.7 393.2,58.7 396.7,57.0 407.3,62.9 410.9,70.9 414.4,76.1 418.0,75.1 421.5,75.1 432.2,70.6 435.7,74.0 439.2,81.5 442.8,86.2 446.3,86.2 457.0,82.7 460.5,74.6 464.1,67.9 467.6,63.5 471.1,67.7 481.8,67.9 485.3,62.5 488.9,58.1 492.4,57.8 495.9,62.5 506.6,60.2 510.1,60.2 513.7,66.0 517.2,66.0 520.8,71.9 531.4,72.1 534.9,76.8 538.5,81.9 542.0,80.7 545.6,78.5 556.2,78.5 559.7,81.5 563.3,82.0 566.8,83.8 570.4,77.6 581.0,75.9 584.6,71.2 588.1,66.5 591.6,66.3 595.2,65.4 605.8,68.1 609.4,72.7 612.9,66.3 616.5,67.7 620.0,66.3"/>
-<polyline fill="none" stroke="#e07b39" stroke-width="2.2" stroke-dasharray="" points="67.1,79.3 70.6,74.6 74.2,79.5 84.8,72.9 88.4,71.6 91.9,71.2 95.4,74.2 99.0,73.2 109.6,79.1 113.2,73.7 116.7,72.9 120.3,78.7 123.8,74.9 134.4,74.9 138.0,77.3 141.5,76.6 145.1,71.9 148.6,69.6 159.2,78.4 162.8,81.6 166.3,77.4 169.9,74.6 173.4,75.7 184.1,82.8 187.6,80.0 191.1,81.3 194.7,83.5 198.2,87.4 208.9,78.6 212.4,76.8 215.9,76.8 219.5,74.1 223.0,74.1 233.7,70.5 237.2,72.5 240.8,68.9 244.3,67.6 247.8,67.4 258.5,67.4 262.0,67.8 265.6,67.8 269.1,68.4 272.7,70.2 283.3,66.8 286.8,65.4 290.4,71.4 293.9,74.4 297.5,73.9 308.1,72.9 311.6,74.7 315.2,76.8 318.7,80.3 322.3,75.2 332.9,78.5 336.5,77.7 340.0,73.3 343.5,71.2 347.1,69.8 357.7,66.8 361.3,63.2 364.8,64.2 368.4,71.4 371.9,74.3 382.5,80.7 386.1,82.9 389.6,81.2 393.2,78.3 396.7,76.5 407.3,80.5 410.9,88.7 414.4,92.4 418.0,87.6 421.5,84.7 432.2,78.5 435.7,80.1 439.2,87.5 442.8,89.9 446.3,89.9 457.0,86.3 460.5,76.7 464.1,70.0 467.6,61.1 471.1,66.8 481.8,67.0 485.3,63.9 488.9,61.0 492.4,63.1 495.9,67.8 506.6,65.5 510.1,73.3 513.7,79.2 517.2,79.2 520.8,83.6 531.4,83.9 534.9,86.2 538.5,89.8 542.0,88.6 545.6,86.4 556.2,86.4 559.7,81.5 563.3,82.0 566.8,82.0 570.4,75.8 581.0,74.1 584.6,69.4 588.1,64.8 591.6,64.5 595.2,62.0 605.8,64.7 609.4,69.3 612.9,62.9 616.5,66.1 620.0,64.7"/>
+<polyline fill="none" stroke="#9aa3b2" stroke-width="2.2" stroke-dasharray="" points="67.1,79.3 70.6,79.8 74.2,83.6 84.8,76.4 88.4,74.5 91.9,73.8 95.4,76.5 99.0,75.3 109.6,81.1 113.2,75.8 116.7,73.6 120.3,74.7 123.8,72.9 134.4,72.9 138.0,72.9 141.5,72.3 145.1,67.6 148.6,65.3 159.2,71.2 162.8,72.8 166.3,70.0 169.9,69.8 173.4,68.9 184.1,79.5 187.6,81.0 191.1,82.3 194.7,84.5 198.2,88.5 208.9,82.6 212.4,83.7 215.9,85.5 219.5,82.8 223.0,82.8 233.7,75.6 237.2,75.6 240.8,72.1 244.3,68.7 247.8,70.4 258.5,70.4 262.0,69.4 265.6,69.9 269.1,70.5 272.7,72.4 283.3,69.0 286.8,65.0 290.4,69.3 293.9,72.7 297.5,70.3 308.1,66.9 311.6,66.2 315.2,65.9 318.7,69.4 322.3,64.3 332.9,64.3 336.5,66.1 340.0,65.2 343.5,64.8 347.1,63.3 357.7,60.9 361.3,58.3 364.8,57.8 368.4,62.3 371.9,65.2 382.5,74.8 386.1,75.0 389.6,71.7 393.2,68.7 396.7,67.0 407.3,72.8 410.9,79.3 414.4,84.5 418.0,78.0 421.5,75.1 432.2,69.0 435.7,72.4 439.2,79.9 442.8,82.2 446.3,82.2 457.0,78.7 460.5,72.3 464.1,65.5 467.6,61.1 471.1,65.4 481.8,63.7 485.3,58.2 488.9,52.3 492.4,52.2 495.9,56.9 506.6,54.6 510.1,54.6 513.7,60.4 517.2,60.4 520.8,63.8 531.4,63.9 534.9,67.4 538.5,75.4 542.0,76.4 545.6,76.7 556.2,78.1 559.7,81.1 563.3,81.6 566.8,81.6 570.4,78.0 581.0,78.2 584.6,74.7 588.1,68.7 591.6,68.4 595.2,65.0 605.8,66.3 609.4,70.9 612.9,64.5 616.5,67.7 620.0,63.8"/>
+<polyline fill="none" stroke="#e07b39" stroke-width="2.2" stroke-dasharray="" points="67.1,79.3 70.6,74.6 74.2,79.5 84.8,72.9 88.4,71.6 91.9,71.2 95.4,74.2 99.0,73.2 109.6,79.1 113.2,73.7 116.7,71.5 120.3,77.3 123.8,75.6 134.4,75.6 138.0,77.9 141.5,77.3 145.1,73.8 148.6,71.4 159.2,83.2 162.8,84.8 166.3,82.0 169.9,79.2 173.4,78.3 184.1,85.3 187.6,84.6 191.1,85.9 194.7,86.9 198.2,90.8 208.9,79.0 212.4,78.8 215.9,78.8 219.5,76.1 223.0,76.1 233.7,72.5 237.2,72.5 240.8,68.9 244.3,65.6 247.8,67.2 258.5,67.2 262.0,67.6 265.6,69.9 269.1,70.5 272.7,72.4 283.3,69.0 286.8,65.0 290.4,70.2 293.9,75.2 297.5,72.9 308.1,71.9 311.6,71.2 315.2,70.9 318.7,74.4 322.3,69.3 332.9,72.5 336.5,74.3 340.0,72.5 343.5,70.4 347.1,70.7 357.7,66.8 361.3,65.7 364.8,68.3 368.4,72.7 371.9,75.6 382.5,82.1 386.1,82.3 389.6,78.9 393.2,76.0 396.7,72.4 407.3,77.4 410.9,83.9 414.4,86.1 418.0,84.0 421.5,81.1 432.2,75.0 435.7,78.5 439.2,85.9 442.8,88.2 446.3,90.8 457.0,87.2 460.5,79.2 464.1,72.5 467.6,67.2 471.1,71.4 481.8,71.6 485.3,66.2 488.9,64.9 492.4,64.7 495.9,66.9 506.6,68.1 510.1,72.0 513.7,77.9 517.2,74.4 520.8,77.7 531.4,79.9 534.9,84.6 538.5,88.0 542.0,89.0 545.6,86.8 556.2,83.2 559.7,82.3 563.3,82.8 566.8,82.8 570.4,79.1 581.0,73.3 584.6,68.5 588.1,62.6 591.6,62.3 595.2,63.0 605.8,65.7 609.4,70.3 612.9,63.9 616.5,67.1 620.0,63.2"/>
 <line x1="80" x2="102" y1="250" y2="250" stroke="#9aa3b2" stroke-width="2.5" stroke-dasharray=""/>
 <text x="108" y="254" fill="#1f2933">static conformal</text>
 <line x1="80" x2="102" y1="266" y2="266" stroke="#e07b39" stroke-width="2.5" stroke-dasharray=""/>
 <text x="108" y="270" fill="#1f2933">adaptive conformal (ACI)</text>
-</svg><h2>Speed</h2><div class='wrap'><table><thead><tr><th>universe_bonds</th><th>batch_seconds</th><th>batch_bonds_per_second</th><th>single_ms_p50</th><th>single_ms_p95</th><th>single_ms_p99</th></tr></thead><tbody><tr><td>732</td><td>0.110</td><td>6639.500</td><td>37.230</td><td>37.970</td><td>39.860</td></tr></tbody></table></div><h2>Raw metrics</h2><pre>{
+</svg><h2>Speed</h2><div class='wrap'><table><thead><tr><th>universe_bonds</th><th>batch_seconds</th><th>batch_bonds_per_second</th><th>single_ms_p50</th><th>single_ms_p95</th><th>single_ms_p99</th></tr></thead><tbody><tr><td>732</td><td>0.098</td><td>7440.000</td><td>32.230</td><td>40.360</td><td>59.240</td></tr></tbody></table></div><h2>Raw metrics</h2><pre>{
  &quot;seed&quot;: 0,
  &quot;model_mode&quot;: &quot;lightgbm&quot;,
  &quot;n_train_a&quot;: 4535,
@@ -180,50 +180,50 @@
  &quot;n_test&quot;: 1973,
  &quot;model&quot;: {
   &quot;n&quot;: 1973,
-  &quot;mae_bps&quot;: 10.015799356908788,
-  &quot;rmse_bps&quot;: 12.84196111519039,
-  &quot;median_ae_bps&quot;: 8.337999607215266,
-  &quot;bias_bps&quot;: 0.15220200071178777,
-  &quot;coverage_50&quot;: 0.4845413076533198,
-  &quot;width_50_bps&quot;: 16.65817648856522,
-  &quot;interval_score_50&quot;: 31.950806374507735,
-  &quot;coverage_80&quot;: 0.7987835783071465,
-  &quot;width_80_bps&quot;: 33.429836293979484,
-  &quot;interval_score_80&quot;: 45.42404045902036,
-  &quot;coverage_90&quot;: 0.9128231120121643,
-  &quot;width_90_bps&quot;: 45.12662268978179,
-  &quot;interval_score_90&quot;: 55.231783005844754,
-  &quot;coverage_95&quot;: 0.9574252407501267,
-  &quot;width_95_bps&quot;: 53.599016932008176,
-  &quot;interval_score_95&quot;: 64.67949513994354,
-  &quot;coverage_99&quot;: 0.99341104916371,
-  &quot;width_99_bps&quot;: 92.86960762571763,
-  &quot;interval_score_99&quot;: 105.45848639673565,
-  &quot;width_error_spearman&quot;: 0.12299421038124185,
+  &quot;mae_bps&quot;: 10.00928194743163,
+  &quot;rmse_bps&quot;: 12.829617091103415,
+  &quot;median_ae_bps&quot;: 8.465123580551136,
+  &quot;bias_bps&quot;: 0.1793840112240622,
+  &quot;coverage_50&quot;: 0.4744044602128738,
+  &quot;width_50_bps&quot;: 16.3703736701855,
+  &quot;interval_score_50&quot;: 31.762275800572375,
+  &quot;coverage_80&quot;: 0.8104409528636594,
+  &quot;width_80_bps&quot;: 33.81895772574936,
+  &quot;interval_score_80&quot;: 45.36955104258973,
+  &quot;coverage_90&quot;: 0.9123162696401419,
+  &quot;width_90_bps&quot;: 44.22730343915075,
+  &quot;interval_score_90&quot;: 54.554795752319876,
+  &quot;coverage_95&quot;: 0.9569183983781044,
+  &quot;width_95_bps&quot;: 53.71995738847584,
+  &quot;interval_score_95&quot;: 63.961384870324956,
+  &quot;coverage_99&quot;: 0.9918905220476432,
+  &quot;width_99_bps&quot;: 91.09795782937363,
+  &quot;interval_score_99&quot;: 105.05701688426889,
+  &quot;width_error_spearman&quot;: 0.12535698479408203,
   &quot;nesting_violations&quot;: 0,
   &quot;point_outside_range&quot;: 0,
-  &quot;crps_bps&quot;: 7.465403574625828
+  &quot;crps_bps&quot;: 7.440451405420101
  },
  &quot;calibration_curve&quot;: [
   {
    &quot;nominal&quot;: 0.1,
-   &quot;empirical&quot;: 0.0917384693360365
+   &quot;empirical&quot;: 0.08717688798783578
   },
   {
    &quot;nominal&quot;: 0.2,
-   &quot;empirical&quot;: 0.17942219969589457
+   &quot;empirical&quot;: 0.17840851495184998
   },
   {
    &quot;nominal&quot;: 0.3,
-   &quot;empirical&quot;: 0.2742017232640649
+   &quot;empirical&quot;: 0.27014698428788647
   },
   {
    &quot;nominal&quot;: 0.4,
-   &quot;empirical&quot;: 0.3740496705524582
+   &quot;empirical&quot;: 0.3730359858084136
   },
   {
    &quot;nominal&quot;: 0.5,
-   &quot;empirical&quot;: 0.4845413076533198
+   &quot;empirical&quot;: 0.4744044602128738
   },
   {
    &quot;nominal&quot;: 0.6,
@@ -231,141 +231,141 @@
   },
   {
    &quot;nominal&quot;: 0.7,
-   &quot;empirical&quot;: 0.7110998479472884
+   &quot;empirical&quot;: 0.7105930055752661
   },
   {
    &quot;nominal&quot;: 0.8,
-   &quot;empirical&quot;: 0.7987835783071465
+   &quot;empirical&quot;: 0.8104409528636594
   },
   {
    &quot;nominal&quot;: 0.9,
-   &quot;empirical&quot;: 0.9128231120121643
+   &quot;empirical&quot;: 0.9123162696401419
   },
   {
    &quot;nominal&quot;: 0.95,
-   &quot;empirical&quot;: 0.9574252407501267
+   &quot;empirical&quot;: 0.9569183983781044
   },
   {
    &quot;nominal&quot;: 0.99,
-   &quot;empirical&quot;: 0.99341104916371
+   &quot;empirical&quot;: 0.9918905220476432
   }
  ],
  &quot;by_liquidity&quot;: [
   {
    &quot;group&quot;: &quot;fresh&quot;,
    &quot;n&quot;: 370,
-   &quot;mae_bps&quot;: 8.812078295478626,
-   &quot;rmse_bps&quot;: 10.887828123890193,
-   &quot;median_ae_bps&quot;: 7.995519655757121,
-   &quot;bias_bps&quot;: -0.1634524369336982,
-   &quot;coverage_50&quot;: 0.5135135135135135,
-   &quot;width_50_bps&quot;: 16.08157905721777,
-   &quot;coverage_80&quot;: 0.7945945945945946,
-   &quot;width_80_bps&quot;: 27.24948343977835,
-   &quot;coverage_90&quot;: 0.8945945945945946,
-   &quot;width_90_bps&quot;: 36.16622862580252,
+   &quot;mae_bps&quot;: 8.838511683449802,
+   &quot;rmse_bps&quot;: 10.889103486177264,
+   &quot;median_ae_bps&quot;: 7.928940316250134,
+   &quot;bias_bps&quot;: -0.10410888021744348,
+   &quot;coverage_50&quot;: 0.5081081081081081,
+   &quot;width_50_bps&quot;: 16.09967113001635,
+   &quot;coverage_80&quot;: 0.8243243243243243,
+   &quot;width_80_bps&quot;: 28.323827949050866,
+   &quot;coverage_90&quot;: 0.8972972972972973,
+   &quot;width_90_bps&quot;: 35.606582699870984,
    &quot;coverage_95&quot;: 0.9648648648648649,
-   &quot;width_95_bps&quot;: 48.76410900691929,
+   &quot;width_95_bps&quot;: 46.5380604129191,
    &quot;coverage_99&quot;: 1.0,
-   &quot;width_99_bps&quot;: 125.65432147305864,
-   &quot;width_error_spearman&quot;: 0.1193184638191541
+   &quot;width_99_bps&quot;: 125.68952360095761,
+   &quot;width_error_spearman&quot;: 0.12641550892816425
   },
   {
    &quot;group&quot;: &quot;recent&quot;,
    &quot;n&quot;: 628,
-   &quot;mae_bps&quot;: 9.391316420394132,
-   &quot;rmse_bps&quot;: 11.890711190749622,
-   &quot;median_ae_bps&quot;: 7.796342652064968,
-   &quot;bias_bps&quot;: -1.2260585420721533,
-   &quot;coverage_50&quot;: 0.4585987261146497,
-   &quot;width_50_bps&quot;: 14.434467078864765,
-   &quot;coverage_80&quot;: 0.7786624203821656,
-   &quot;width_80_bps&quot;: 29.958817209497578,
-   &quot;coverage_90&quot;: 0.910828025477707,
-   &quot;width_90_bps&quot;: 42.63292816012597,
-   &quot;coverage_95&quot;: 0.9601910828025477,
-   &quot;width_95_bps&quot;: 50.92511959836272,
+   &quot;mae_bps&quot;: 9.364497559064269,
+   &quot;rmse_bps&quot;: 11.83611472985002,
+   &quot;median_ae_bps&quot;: 7.845756921448363,
+   &quot;bias_bps&quot;: -1.1560756988193004,
+   &quot;coverage_50&quot;: 0.44745222929936307,
+   &quot;width_50_bps&quot;: 14.143190228245176,
+   &quot;coverage_80&quot;: 0.7945859872611465,
+   &quot;width_80_bps&quot;: 30.752064413999303,
+   &quot;coverage_90&quot;: 0.9140127388535032,
+   &quot;width_90_bps&quot;: 42.71643905743183,
+   &quot;coverage_95&quot;: 0.9506369426751592,
+   &quot;width_95_bps&quot;: 49.7264046295694,
    &quot;coverage_99&quot;: 1.0,
-   &quot;width_99_bps&quot;: 98.93183298696275,
-   &quot;width_error_spearman&quot;: 0.09338033798210092
+   &quot;width_99_bps&quot;: 99.14846615392702,
+   &quot;width_error_spearman&quot;: 0.10130378450861185
   },
   {
    &quot;group&quot;: &quot;stale&quot;,
    &quot;n&quot;: 710,
-   &quot;mae_bps&quot;: 10.455001415595667,
-   &quot;rmse_bps&quot;: 13.1630741584452,
-   &quot;median_ae_bps&quot;: 8.52241791420154,
-   &quot;bias_bps&quot;: 0.6444742093068158,
+   &quot;mae_bps&quot;: 10.44618932995984,
+   &quot;rmse_bps&quot;: 13.15789062494852,
+   &quot;median_ae_bps&quot;: 8.555970584389208,
+   &quot;bias_bps&quot;: 0.5982707339146256,
    &quot;coverage_50&quot;: 0.46619718309859154,
-   &quot;width_50_bps&quot;: 16.598198079587856,
-   &quot;coverage_80&quot;: 0.795774647887324,
-   &quot;width_80_bps&quot;: 34.991250004248826,
-   &quot;coverage_90&quot;: 0.9126760563380282,
-   &quot;width_90_bps&quot;: 46.82657871632421,
-   &quot;coverage_95&quot;: 0.9507042253521126,
-   &quot;width_95_bps&quot;: 54.39408847632142,
-   &quot;coverage_99&quot;: 0.9859154929577465,
-   &quot;width_99_bps&quot;: 75.47896880275256,
-   &quot;width_error_spearman&quot;: 0.0936204265040829
+   &quot;width_50_bps&quot;: 16.79214001079534,
+   &quot;coverage_80&quot;: 0.7901408450704225,
+   &quot;width_80_bps&quot;: 34.275762103770084,
+   &quot;coverage_90&quot;: 0.9070422535211268,
+   &quot;width_90_bps&quot;: 45.25409256783895,
+   &quot;coverage_95&quot;: 0.9535211267605633,
+   &quot;width_95_bps&quot;: 57.096930050446836,
+   &quot;coverage_99&quot;: 0.9845070422535211,
+   &quot;width_99_bps&quot;: 71.62346977257754,
+   &quot;width_error_spearman&quot;: 0.09315348267857847
   },
   {
    &quot;group&quot;: &quot;very_stale&quot;,
    &quot;n&quot;: 265,
-   &quot;mae_bps&quot;: 11.999643187824566,
-   &quot;rmse_bps&quot;: 16.218565298545908,
-   &quot;median_ae_bps&quot;: 9.94757010145878,
-   &quot;bias_bps&quot;: 2.5402265089935803,
-   &quot;coverage_50&quot;: 0.5547169811320755,
-   &quot;width_50_bps&quot;: 22.89370565560059,
-   &quot;coverage_80&quot;: 0.8603773584905661,
-   &quot;width_80_bps&quot;: 46.101258206499516,
+   &quot;mae_bps&quot;: 12.001377615254073,
+   &quot;rmse_bps&quot;: 16.250512052640506,
+   &quot;median_ae_bps&quot;: 9.851732765014162,
+   &quot;bias_bps&quot;: 2.6176915381308126,
+   &quot;coverage_50&quot;: 0.5132075471698113,
+   &quot;width_50_bps&quot;: 20.89632476289541,
+   &quot;coverage_80&quot;: 0.8830188679245283,
+   &quot;width_80_bps&quot;: 47.5354705890051,
    &quot;coverage_90&quot;: 0.9433962264150944,
-   &quot;width_90_bps&quot;: 58.99234793299337,
-   &quot;coverage_95&quot;: 0.9584905660377359,
-   &quot;width_95_bps&quot;: 64.55608357861132,
-   &quot;coverage_99&quot;: 0.9886792452830189,
-   &quot;width_99_bps&quot;: 79.32218088581979,
-   &quot;width_error_spearman&quot;: 0.1277737654599621
+   &quot;width_90_bps&quot;: 57.09322503871448,
+   &quot;coverage_95&quot;: 0.969811320754717,
+   &quot;width_95_bps&quot;: 64.1637401188525,
+   &quot;coverage_99&quot;: 0.9811320754716981,
+   &quot;width_99_bps&quot;: 75.89904445963637,
+   &quot;width_error_spearman&quot;: 0.13529836598356956
   }
  ],
  &quot;by_issuer_seen&quot;: [
   {
    &quot;group&quot;: &quot;seen_issuer&quot;,
    &quot;n&quot;: 1696,
-   &quot;mae_bps&quot;: 9.970104561043954,
-   &quot;rmse_bps&quot;: 12.82560374420331,
-   &quot;median_ae_bps&quot;: 8.328790643036367,
-   &quot;bias_bps&quot;: 0.20748404768797696,
-   &quot;coverage_50&quot;: 0.4852594339622642,
-   &quot;width_50_bps&quot;: 16.815819993364123,
-   &quot;coverage_80&quot;: 0.8030660377358491,
-   &quot;width_80_bps&quot;: 33.782637449794464,
-   &quot;coverage_90&quot;: 0.9180424528301887,
-   &quot;width_90_bps&quot;: 45.60954290675194,
-   &quot;coverage_95&quot;: 0.9616745283018868,
-   &quot;width_95_bps&quot;: 54.13009108697653,
-   &quot;coverage_99&quot;: 0.9923349056603774,
-   &quot;width_99_bps&quot;: 93.51016116701746,
-   &quot;width_error_spearman&quot;: 0.12059923403080465
+   &quot;mae_bps&quot;: 9.978478376349212,
+   &quot;rmse_bps&quot;: 12.830113063773204,
+   &quot;median_ae_bps&quot;: 8.513852034042714,
+   &quot;bias_bps&quot;: 0.23628685659991513,
+   &quot;coverage_50&quot;: 0.47818396226415094,
+   &quot;width_50_bps&quot;: 16.54681461369095,
+   &quot;coverage_80&quot;: 0.8148584905660378,
+   &quot;width_80_bps&quot;: 34.219930591682655,
+   &quot;coverage_90&quot;: 0.9174528301886793,
+   &quot;width_90_bps&quot;: 44.76144221947239,
+   &quot;coverage_95&quot;: 0.9604952830188679,
+   &quot;width_95_bps&quot;: 54.34035705741841,
+   &quot;coverage_99&quot;: 0.9905660377358491,
+   &quot;width_99_bps&quot;: 91.87037181218977,
+   &quot;width_error_spearman&quot;: 0.12217496710970702
   },
   {
    &quot;group&quot;: &quot;unseen_issuer&quot;,
    &quot;n&quot;: 277,
-   &quot;mae_bps&quot;: 10.295576879604678,
-   &quot;rmse_bps&quot;: 12.941662295851224,
-   &quot;median_ae_bps&quot;: 8.484471527878625,
-   &quot;bias_bps&quot;: -0.18627580315686534,
-   &quot;coverage_50&quot;: 0.48014440433212996,
-   &quot;width_50_bps&quot;: 15.692965715500472,
-   &quot;coverage_80&quot;: 0.7725631768953068,
-   &quot;width_80_bps&quot;: 31.269725246101434,
+   &quot;mae_bps&quot;: 10.197884317669105,
+   &quot;rmse_bps&quot;: 12.826579959388294,
+   &quot;median_ae_bps&quot;: 8.243961120368681,
+   &quot;bias_bps&quot;: -0.16901752580643073,
+   &quot;coverage_50&quot;: 0.45126353790613716,
+   &quot;width_50_bps&quot;: 15.290070998036619,
+   &quot;coverage_80&quot;: 0.7833935018050542,
+   &quot;width_80_bps&quot;: 31.363903644078373,
    &quot;coverage_90&quot;: 0.8808664259927798,
-   &quot;width_90_bps&quot;: 42.169825982267795,
-   &quot;coverage_95&quot;: 0.9314079422382672,
-   &quot;width_95_bps&quot;: 50.347386004837375,
+   &quot;width_90_bps&quot;: 40.95690859645946,
+   &quot;coverage_95&quot;: 0.9350180505415162,
+   &quot;width_95_bps&quot;: 49.92140923495017,
    &quot;coverage_99&quot;: 1.0,
-   &quot;width_99_bps&quot;: 88.94766247754251,
-   &quot;width_error_spearman&quot;: 0.1549636448430331
+   &quot;width_99_bps&quot;: 86.36866499595774,
+   &quot;width_error_spearman&quot;: 0.15156470020969567
   }
  ],
  &quot;baselines&quot;: {
@@ -448,94 +448,94 @@
  &quot;strongest_baseline&quot;: &quot;last_trade_adj&quot;,
  &quot;significance&quot;: {
   &quot;last_trade&quot;: {
-   &quot;dm_stat&quot;: -14.775612745911621,
-   &quot;p_value&quot;: 2.104346580342557e-49,
+   &quot;dm_stat&quot;: -14.773810431634184,
+   &quot;p_value&quot;: 2.161396570105086e-49,
    &quot;days&quot;: 115,
-   &quot;mean_diff&quot;: -5.6238429636666325
+   &quot;mean_diff&quot;: -5.630423869025696
   },
   &quot;last_trade_adj&quot;: {
-   &quot;dm_stat&quot;: -19.545265931056875,
-   &quot;p_value&quot;: 4.5262669211200654e-85,
+   &quot;dm_stat&quot;: -19.04354720732047,
+   &quot;p_value&quot;: 7.431955934760914e-81,
    &quot;days&quot;: 115,
-   &quot;mean_diff&quot;: -5.386902108263896
+   &quot;mean_diff&quot;: -5.39348301362296
   },
   &quot;waterfall&quot;: {
-   &quot;dm_stat&quot;: -22.311588733910543,
-   &quot;p_value&quot;: 2.8518500457154994e-110,
+   &quot;dm_stat&quot;: -22.03435154087095,
+   &quot;p_value&quot;: 1.3496399268444617e-107,
    &quot;days&quot;: 115,
-   &quot;mean_diff&quot;: -5.4712988994205505
+   &quot;mean_diff&quot;: -5.477879804779615
   }
  },
  &quot;bootstrap&quot;: {
   &quot;coverage_90_ci&quot;: [
-   0.8997032890165164,
-   0.9252295717546034
+   0.8988462331215219,
+   0.925751118000333
   ],
   &quot;mae_ci&quot;: [
-   9.633230124597816,
-   10.391570605705077
+   9.625722730432988,
+   10.369133385510798
   ],
   &quot;mae_improvement_vs_best_ci&quot;: [
-   4.969869762514455,
-   5.906101147726328
+   4.976144770670555,
+   5.918732953933769
   ]
  },
  &quot;significance_stale_bonds&quot;: {
-  &quot;dm_stat&quot;: -13.296311019557143,
-  &quot;p_value&quot;: 2.4317322048332345e-40,
+  &quot;dm_stat&quot;: -12.937923489950101,
+  &quot;p_value&quot;: 2.7496122034590074e-38,
   &quot;days&quot;: 115,
-  &quot;mean_diff&quot;: -5.64113752442445
+  &quot;mean_diff&quot;: -5.619906050547909
  },
  &quot;feature_importance&quot;: {
-  &quot;ss_dev&quot;: 6005160.8,
-  &quot;move_since&quot;: 391053.1,
-  &quot;kf_minus_last&quot;: 355657.2,
-  &quot;tau&quot;: 224952.9,
-  &quot;g_level&quot;: 223750.0,
-  &quot;coupon&quot;: 221130.1,
-  &quot;days_since&quot;: 169922.5,
-  &quot;s_level&quot;: 163751.0,
-  &quot;g_vol&quot;: 160621.6,
-  &quot;last_size&quot;: 150837.9,
-  &quot;log_size&quot;: 150555.8,
-  &quot;own_offset&quot;: 127078.1,
-  &quot;days_since_issuer&quot;: 121653.3,
-  &quot;issuer_offset&quot;: 120891.1,
-  &quot;ss_sd&quot;: 120751.0,
-  &quot;age&quot;: 119818.0,
-  &quot;kf_sd&quot;: 108633.9,
-  &quot;anchor_minus_segment&quot;: 107395.5,
-  &quot;notch&quot;: 67733.4,
-  &quot;sector_code&quot;: 51525.2,
-  &quot;n_obs_365&quot;: 47180.4,
-  &quot;n_obs_90&quot;: 12443.4,
-  &quot;rating_change&quot;: 8531.6,
-  &quot;frequency&quot;: 5032.8,
-  &quot;n_obs_30&quot;: 1363.2,
-  &quot;anchor_kind&quot;: 552.0,
+  &quot;ss_dev&quot;: 6001566.5,
+  &quot;move_since&quot;: 391481.2,
+  &quot;kf_minus_last&quot;: 363029.0,
+  &quot;tau&quot;: 233503.2,
+  &quot;g_level&quot;: 222056.4,
+  &quot;coupon&quot;: 216779.1,
+  &quot;days_since&quot;: 182302.5,
+  &quot;g_vol&quot;: 161574.8,
+  &quot;last_size&quot;: 153066.5,
+  &quot;s_level&quot;: 148653.7,
+  &quot;log_size&quot;: 145851.3,
+  &quot;ss_sd&quot;: 130977.7,
+  &quot;age&quot;: 126228.9,
+  &quot;days_since_issuer&quot;: 120246.2,
+  &quot;issuer_offset&quot;: 119912.2,
+  &quot;own_offset&quot;: 117023.8,
+  &quot;kf_sd&quot;: 111386.9,
+  &quot;anchor_minus_segment&quot;: 99748.4,
+  &quot;notch&quot;: 61090.8,
+  &quot;sector_code&quot;: 50866.1,
+  &quot;n_obs_365&quot;: 39929.4,
+  &quot;n_obs_90&quot;: 17594.4,
+  &quot;frequency&quot;: 8318.1,
+  &quot;rating_change&quot;: 8242.7,
+  &quot;n_obs_30&quot;: 3622.5,
+  &quot;anchor_kind&quot;: 1295.3,
   &quot;has_own&quot;: 0.0
  },
  &quot;aci&quot;: {
-  &quot;coverage_50&quot;: 0.4997465788139889,
-  &quot;coverage_80&quot;: 0.8028383172833249,
+  &quot;coverage_50&quot;: 0.49822605169792195,
+  &quot;coverage_80&quot;: 0.8018246325392803,
   &quot;coverage_90&quot;: 0.900658895083629,
-  &quot;coverage_95&quot;: 0.9508362899138368,
+  &quot;coverage_95&quot;: 0.9503294475418145,
   &quot;coverage_99&quot;: 0.9898631525595539,
-  &quot;width_90_bps&quot;: 43.06854627681079
+  &quot;width_90_bps&quot;: 42.83121905729694
  },
  &quot;fair_value&quot;: {
   &quot;n&quot;: 17401,
-  &quot;mae_bps&quot;: 8.531744592969241,
-  &quot;rmse_bps&quot;: 12.0274423350717,
-  &quot;median_ae_bps&quot;: 6.568608102195611,
-  &quot;bias_bps&quot;: 0.8881468754972722,
-  &quot;price_mae&quot;: 0.2821452672675884,
-  &quot;price_rmse&quot;: 0.48582669454833155,
-  &quot;coverage_50&quot;: 0.6323199816102523,
-  &quot;coverage_80&quot;: 0.9175334750876386,
-  &quot;coverage_90&quot;: 0.9718981667720246,
-  &quot;coverage_95&quot;: 0.9836790989023619,
-  &quot;coverage_99&quot;: 0.9947129475317511,
+  &quot;mae_bps&quot;: 8.539597426481283,
+  &quot;rmse_bps&quot;: 12.025451844913881,
+  &quot;median_ae_bps&quot;: 6.5407423072845745,
+  &quot;bias_bps&quot;: 0.8993642308267125,
+  &quot;price_mae&quot;: 0.28262029763698826,
+  &quot;price_rmse&quot;: 0.48599840046907844,
+  &quot;coverage_50&quot;: 0.6186426067467387,
+  &quot;coverage_80&quot;: 0.9189701741279237,
+  &quot;coverage_90&quot;: 0.9683351531521177,
+  &quot;coverage_95&quot;: 0.9843112464800874,
+  &quot;coverage_99&quot;: 0.9935635882995231,
   &quot;baseline_mae_bps&quot;: {
    &quot;last_trade&quot;: 17.087143943463655,
    &quot;last_trade_adj&quot;: 15.364729793400565,
@@ -545,26 +545,26 @@
    {
     &quot;group&quot;: &quot;fresh&quot;,
     &quot;n&quot;: 1832,
-    &quot;mae_bps&quot;: 5.576652229467838,
-    &quot;coverage_90&quot;: 0.9819868995633187
+    &quot;mae_bps&quot;: 5.574442148228804,
+    &quot;coverage_90&quot;: 0.9798034934497817
    },
    {
     &quot;group&quot;: &quot;recent&quot;,
     &quot;n&quot;: 3915,
-    &quot;mae_bps&quot;: 7.01831743116899,
-    &quot;coverage_90&quot;: 0.9787994891443167
+    &quot;mae_bps&quot;: 7.007849642120163,
+    &quot;coverage_90&quot;: 0.978544061302682
    },
    {
     &quot;group&quot;: &quot;stale&quot;,
     &quot;n&quot;: 6756,
-    &quot;mae_bps&quot;: 8.386844472705995,
-    &quot;coverage_90&quot;: 0.9698046181172292
+    &quot;mae_bps&quot;: 8.386196578413498,
+    &quot;coverage_90&quot;: 0.9631438721136767
    },
    {
     &quot;group&quot;: &quot;very_stale&quot;,
     &quot;n&quot;: 4898,
-    &quot;mae_bps&quot;: 11.046595912054798,
-    &quot;coverage_90&quot;: 0.9654961208656595
+    &quot;mae_bps&quot;: 11.084581741523811,
+    &quot;coverage_90&quot;: 0.9630461412821559
    }
   ]
  },
@@ -601,20 +601,20 @@
   }
  },
  &quot;timing_seconds&quot;: {
-  &quot;fit&quot;: 2.22,
-  &quot;total&quot;: 4.21,
-  &quot;end_to_end&quot;: 12.05
+  &quot;fit&quot;: 2.11,
+  &quot;total&quot;: 4.04,
+  &quot;end_to_end&quot;: 11.04
  },
  &quot;pass_bars&quot;: [
   {
    &quot;check&quot;: &quot;coverage_90 in band&quot;,
-   &quot;value&quot;: 0.9128,
+   &quot;value&quot;: 0.9123,
    &quot;bar&quot;: &quot;[0.87, 0.94]&quot;,
    &quot;pass&quot;: true
   },
   {
    &quot;check&quot;: &quot;worst liquidity group coverage_90&quot;,
-   &quot;value&quot;: 0.8946,
+   &quot;value&quot;: 0.8973,
    &quot;bar&quot;: &quot;&gt;= 0.85&quot;,
    &quot;pass&quot;: true
   },
@@ -632,17 +632,17 @@
   },
   {
    &quot;check&quot;: &quot;beats strongest baseline (last_trade_adj)&quot;,
-   &quot;value&quot;: 4.53e-85,
+   &quot;value&quot;: 7.43e-81,
    &quot;bar&quot;: &quot;DM p &lt; 0.05 and lower error&quot;,
    &quot;pass&quot;: true
   }
  ],
  &quot;benchmark&quot;: {
   &quot;universe_bonds&quot;: 732,
-  &quot;batch_seconds&quot;: 0.1102,
-  &quot;batch_bonds_per_second&quot;: 6639.5,
-  &quot;single_ms_p50&quot;: 37.23,
-  &quot;single_ms_p95&quot;: 37.97,
-  &quot;single_ms_p99&quot;: 39.86
+  &quot;batch_seconds&quot;: 0.0984,
+  &quot;batch_bonds_per_second&quot;: 7440.0,
+  &quot;single_ms_p50&quot;: 32.23,
+  &quot;single_ms_p95&quot;: 40.36,
+  &quot;single_ms_p99&quot;: 59.24
  }
 }</pre></body></html>

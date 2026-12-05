@@ -13,12 +13,12 @@
 <text x="550.0" y="268" text-anchor="middle" fill="#6b7280">very_stale (n=265)</text>
 <text x="340.0" y="290" text-anchor="middle" fill="#1f2933"></text>
 <text transform="translate(14,146.0) rotate(-90)" text-anchor="middle" fill="#1f2933">mean absolute error (bp)</text>
-<rect x="88.0" y="116.6" width="84.0" height="135.4" fill="#2f6fdf"/>
-<text x="130.0" y="111.6" text-anchor="middle" fill="#1f2933">8.8</text>
-<rect x="228.0" y="107.7" width="84.0" height="144.3" fill="#2f6fdf"/>
-<text x="270.0" y="102.7" text-anchor="middle" fill="#1f2933">9.4</text>
-<rect x="368.0" y="91.4" width="84.0" height="160.6" fill="#2f6fdf"/>
-<text x="410.0" y="86.4" text-anchor="middle" fill="#1f2933">10.5</text>
+<rect x="88.0" y="116.2" width="84.0" height="135.8" fill="#2f6fdf"/>
+<text x="130.0" y="111.2" text-anchor="middle" fill="#1f2933">8.8</text>
+<rect x="228.0" y="108.2" width="84.0" height="143.8" fill="#2f6fdf"/>
+<text x="270.0" y="103.2" text-anchor="middle" fill="#1f2933">9.4</text>
+<rect x="368.0" y="91.5" width="84.0" height="160.5" fill="#2f6fdf"/>
+<text x="410.0" y="86.5" text-anchor="middle" fill="#1f2933">10.4</text>
 <rect x="508.0" y="67.7" width="84.0" height="184.3" fill="#2f6fdf"/>
 <text x="550.0" y="62.7" text-anchor="middle" fill="#1f2933">12.0</text>
 </svg>

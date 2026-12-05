@@ -510,8 +510,9 @@ class MarketState:
                 "kf_minus_last": kf_minus_last,
                 "anchor_kind": anchor_kind,
                 "anchor_minus_segment": anchor - segment,
-                "ss_dev": f_now + j_mean - anchor,
-                "ss_sd": np.sqrt(j_var),
+                # rounded to 1e-4 bp: last-bit libm differences between CPUs must not move tree splits
+                "ss_dev": np.round(f_now + j_mean - anchor, 4),
+                "ss_sd": np.round(np.sqrt(j_var), 4),
                 "liq_group": liquidity_group(days_since),
             }
         )

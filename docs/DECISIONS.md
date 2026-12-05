@@ -125,7 +125,9 @@ scenarios on seed 42), acceptance rules written down before the sealed run, then
   earlier days), clipped to [0.5, 4] in variance; conformal scores are calibrated with the multiplier
   included. Development worlds: worst shock coverage 0.77 → 0.88 at a 0.5% wider calm-market interval
   score. Half-life 20 days (5/10/40 tried; 20 tied best on worst-case shock coverage, better shock score).
-* **Sealed result (12 worlds):** MAE 12.30 → 11.09 bp (better in 12/12, Diebold-Mariano p < 0.05 in 12),
-  90% coverage 0.889 → 0.908, worst group 0.857 → 0.879, interval score 73.8 → 67.2, sector-crash
+* **Sealed result (12 worlds):** MAE 12.30 → 11.10 bp (better in 12/12, Diebold-Mariano p < 0.05 in 12),
+  90% coverage 0.889 → 0.908, worst group 0.857 → 0.876, interval score 73.8 → 67.0, sector-crash
   coverage 0.79 → 0.89. **Cost:** about 2 s more per run; in one of the 12 worlds the worst liquidity
-  group fell 0.86 → 0.81.
+  group fell 0.86 → 0.81, and the wide-spread report world misses the worst-group bar (0.84 vs 0.85).
+* **Reproducibility:** the two filter features are rounded to 1e-4 bp. Without it, last-bit `exp`/`log`
+  differences between CPUs moved tree splits (coverage 0.913 here vs 0.908 on CI); with it, CI matches exactly.

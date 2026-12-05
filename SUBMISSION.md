@@ -2,7 +2,7 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `815c004` (this commit)
+**Target Commit Hash:** `202916e` (this commit)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year. A desk still needs a daily fair value and an honest
@@ -52,19 +52,19 @@ Only worlds unused in development.
 | Sample market (seed 2026), test window | Model | Best baseline |
 |---|---|---|
 | Spread MAE | **10.0 bp** | 15.5 bp |
-| 90% coverage / width | **0.913 / 45.1 bp** | 0.894 / 61.8 bp |
+| 90% coverage / width | **0.912 / 44.2 bp** | 0.894 / 61.8 bp |
 | 99% coverage | 0.993 | 0.991 |
-| Interval score (90%) | **55.2** | 81.6 |
+| Interval score (90%) | **54.6** | 81.6 |
 
-* Gain 5.0–5.9 bp (day-block bootstrap 95%); Diebold-Mariano p = 5e-85.
+* Gain 5.0–5.9 bp (day-block bootstrap 95%); Diebold-Mariano p = 7e-81.
 * Very stale bonds 12.0 bp / 0.94; unseen issuers 0.88; bad-print screen 15/15 caught, 1 false alarm in 10,053.
-* Seeds 101–105: MAE 9.4–10.2 vs 14.1–14.7; 40/40 pass bars. Sector crash: static 0.85, ACI 0.91.
-* Round 3 vs round 2, 12 fresh sealed worlds: MAE 12.30 → 11.09 (better in 12/12), interval score
-  73.8 → 67.2, coverage 0.89 → 0.91 (rules fixed beforehand).
+* Seeds 101–105: MAE 9.4–10.2 vs 14.1–14.7; 39/40 pass bars (wide-spread worst group 0.84). Sector crash: static 0.85, ACI 0.91.
+* Round 3 vs round 2, 12 fresh sealed worlds: MAE 12.30 → 11.10 (better in 12/12), interval score
+  73.8 → 67.0, coverage 0.89 → 0.91 (rules fixed beforehand).
 * vs alternatives: no-anchor 18.9; linear correction ties LightGBM (10.3 vs 10.4); CQR 2% better
   interval score.
-* 7.8k bonds/s batch; 31 ms single bond; ~11 s end to end; cold build+run ~35 s (GitHub CI).
-* AMD Ryzen 7 5800HS, 15 GB, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
+* 7.4k bonds/s batch; 31 ms single bond; ~11 s end to end; cold build+run ~35 s (GitHub CI).
+* AMD Ryzen 7 5800HS, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
 * 3× market (2,700 bonds, 29k trades): 22 s end to end, coverage 0.896.
 
 ## 7. Trade-Off Analysis & Scalability Limits
