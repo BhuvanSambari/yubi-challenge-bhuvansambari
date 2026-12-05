@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from bondval.curve import YieldCurves
-from bondval.data import MarketData
+from bondval.data import DataError, MarketData
 from bondval.pricing import CashflowTable
 
 TENOR_EDGES = np.array([0, 2, 4, 6, 9, 40.0])
@@ -192,7 +192,9 @@ class MarketState:
         t = self.trades
         m = (t["status"] == "ok") & (t["day"] < self.fit_end)
         if m.sum() < 30:
-            raise ValueError("fewer than 30 usable trades in the training window; cannot estimate spread matrix")
+            raise DataError(
+                "fewer than 30 usable trades in the training window; supply a longer or larger market history"
+            )
         self.matrix = SpreadMatrix().fit(t.loc[m, "notch"].to_numpy(), t.loc[m, "tau"].to_numpy(), t.loc[m, "spread"].to_numpy())
 
     def _screen(self) -> None:

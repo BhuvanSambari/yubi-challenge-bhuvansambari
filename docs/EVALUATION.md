@@ -39,7 +39,7 @@
 | Shocks | `make stress`: rate shock, sector crash, downgrade wave, liquidity drought; static vs adaptive coverage, worst 5-day coverage, days to recover |
 | Generalisation | `make full`: 5 new seeds + regime-switch, fat-tail, wide-spread worlds |
 | Bad prints | screen scored against hidden fat-finger labels (caught / false alarms) |
-| Invariants | 64 automated tests (no look-ahead, nesting, determinism, metamorphic shift, QuantLib parity…) |
+| Invariants | 66 automated tests (no look-ahead, nesting, determinism, metamorphic shift, QuantLib parity…) |
 | Speed | batch bonds/second, single-bond p50/p99 latency, end-to-end time, cold build + run time |
 
 ## 3. Benchmark against alternative algorithms (`make benchmark`)

@@ -38,7 +38,7 @@ CSV → validation → pricing → market state → point-in-time features → m
   finite-sample corrected, nested; adaptive conformal (ACI) under drift.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (64 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+Tested (66 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
 positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
 shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed threads and a solver
 that freezes converged rows make results independent of batching.

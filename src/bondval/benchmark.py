@@ -34,7 +34,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from bondval.conformal import MondrianConformal, conformal_lower_upper, intervals
-from bondval.data import MarketData
+from bondval.data import DataError, MarketData
 from bondval.features import FEATURES, LIQUIDITY_GROUPS
 from bondval.metrics import interval_score, point_metrics
 from bondval.model import POINT_PARAMS
@@ -99,7 +99,7 @@ def run_benchmark(md: MarketData, seed: int = 0) -> dict:
     gT, gC = T["liq_group"].to_numpy(), C["liq_group"].to_numpy()
     model = engine.model
     if model.mode != "lightgbm":
-        raise ValueError("benchmark needs enough history for the LightGBM models")
+        raise DataError("benchmark needs enough history for the LightGBM models")
     p = {**POINT_PARAMS, "seed": seed}
 
     # ---- point estimators -------------------------------------------------------------

@@ -85,3 +85,22 @@ def test_too_short_history_is_a_clean_input_error(tmp_path, capsys):
     write_market(MarketConfig(seed=32, n_issuers=10, n_bonds=25, n_days=120, shock_day=100), world)
     assert main(["run", "--data", str(world), "--out", str(tmp_path / "out")]) == 2
     assert "input error" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("n_days", [1, 7])
+def test_snapshot_or_few_days_of_data_is_a_clean_input_error(tmp_path, capsys, n_days):
+    """A single day (or a week) of a real market: nothing to calibrate ranges on, so the engine must
+    refuse with one line and exit code 2, never a traceback or made-up ranges."""
+    src = ROOT / "data" / "sample"
+    gov = pd.read_csv(src / "gov_curve.csv")
+    first = sorted(gov["date"].unique())[-n_days]
+    snap = tmp_path / "snap"
+    snap.mkdir()
+    trades = pd.read_csv(src / "trades.csv")
+    trades[trades["trade_date"] >= first].to_csv(snap / "trades.csv", index=False)
+    gov[gov["date"] >= first].to_csv(snap / "gov_curve.csv", index=False)
+    for name in ("bonds.csv", "ratings.csv"):
+        (snap / name).write_bytes((src / name).read_bytes())
+    assert main(["run", "--data", str(snap), "--out", str(tmp_path / "out")]) == 2
+    err = capsys.readouterr().err
+    assert "input error" in err and "Traceback" not in err
