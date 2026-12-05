@@ -98,7 +98,16 @@ def _canonical(df: pd.DataFrame, kind: str) -> pd.DataFrame:
     return df
 
 
+def _find(path: Path) -> Path:
+    """`trades.csv` also matches `Trades.CSV` (Windows/Excel exports); an exact match wins."""
+    if path.exists() or not path.parent.is_dir():
+        return path
+    hits = sorted(p for p in path.parent.iterdir() if p.name.lower() == path.name.lower())
+    return hits[0] if hits else path
+
+
 def _read(path: Path, kind: str, optional: bool = False) -> pd.DataFrame | None:
+    path = _find(path)
     if not path.exists():
         if optional:
             return None

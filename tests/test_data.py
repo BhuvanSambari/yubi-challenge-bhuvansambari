@@ -168,3 +168,12 @@ def test_value_command_refuses_impossible_requests_cleanly(small_world, small_md
     assert main(args) == 2
     err = capsys.readouterr().err
     assert msg in err and "Traceback" not in err
+
+
+def test_file_names_match_regardless_of_case(small_world, world_copy):
+    # Windows / Excel exports often save `Trades.CSV`; the market must load exactly the same.
+    for name in ("trades.csv", "gov_curve.csv"):
+        (world_copy / name).rename(world_copy / name.capitalize().replace(".csv", ".CSV"))
+    a, b = load_market(small_world), load_market(world_copy)
+    pd.testing.assert_frame_equal(a.trades, b.trades)
+    pd.testing.assert_frame_equal(a.gov, b.gov)

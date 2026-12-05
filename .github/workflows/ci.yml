@@ -34,6 +34,14 @@ jobs:
         run: |
           docker build -t bondval . && docker run --rm -v "$PWD/reports:/app/reports" bondval | tee run.log
           grep -q "pass bars" run.log
+      - name: Clone and data folders with spaces in their names
+        run: |
+          mkdir -p "$RUNNER_TEMP/yubi eval/my data"
+          cp data/sample/*.csv "$RUNNER_TEMP/yubi eval/my data/"
+          cp -r . "$RUNNER_TEMP/yubi eval/repo"
+          cd "$RUNNER_TEMP/yubi eval/repo"
+          make run DATA="../my data" | tee run.log
+          grep -q "\[PASS\] coverage_90" run.log
       - name: Test suite inside the container
         run: make test
 

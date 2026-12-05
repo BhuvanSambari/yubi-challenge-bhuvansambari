@@ -5,15 +5,18 @@ DATA ?=
 # Extra flags for `docker build`, e.g. DOCKER_BUILD_FLAGS=--network=host
 DOCKER_BUILD_FLAGS ?=
 # The container needs no network at run time; it only writes into ./reports.
-RUN_FLAGS = --rm --network none --user $(shell id -u):$(shell id -g) -v $(CURDIR)/reports:/app/reports
+# Paths are quoted so folders with spaces work (e.g. a clone in "~/Yubi Eval" or DATA="my data").
+RUN_FLAGS = --rm --network none --user $(shell id -u):$(shell id -g) -v "$(CURDIR)/reports:/app/reports"
 DATA_ARGS = $(if $(SEED),--seed $(SEED),$(if $(DATA),--data /input,--data data/sample))
-DATA_MOUNT = $(if $(DATA),-v $(abspath $(DATA)):/input:ro,)
-LOCAL_DATA_ARGS = $(if $(SEED),--seed $(SEED),--data $(if $(DATA),$(DATA),data/sample))
+DATA_MOUNT = $(if $(DATA),-v "$$(cd "$(DATA)" && pwd):/input:ro",)
+CHECK_DATA = $(if $(DATA),test -d "$(DATA)" || { echo "input error: DATA folder not found: $(DATA)"; exit 2; },true)
+LOCAL_DATA_ARGS = $(if $(SEED),--seed $(SEED),--data "$(if $(DATA),$(DATA),data/sample)")
 
 .PHONY: run test full stress benchmark build build-test local-run local-test lint sample golden
 
 ## One command: build the image and run the end-to-end evaluation on sample data.
 run: build
+	@$(CHECK_DATA)
 	mkdir -p reports
 	docker run $(RUN_FLAGS) $(DATA_MOUNT) $(IMAGE) run --out reports $(DATA_ARGS)
 
