@@ -41,6 +41,10 @@ def conformal_lower_upper(scores_sorted: np.ndarray, alpha: float) -> tuple[floa
 @dataclass
 class MondrianConformal:
     min_group: int = 80
+    # Asymmetric tails are noisy when few scores fall in them (e.g. 99% with n=300 -> ~1.5 per tail).
+    # Blend each tail toward the symmetric |score| quantile with weight m / (m + shrink_k), where m is
+    # the expected number of calibration scores in that tail. Chosen on development worlds only.
+    shrink_k: float = 5.0
 
     def fit(self, scores: np.ndarray, groups: np.ndarray) -> MondrianConformal:
         scores = np.asarray(scores, dtype=float)
@@ -94,6 +98,13 @@ class MondrianConformal:
                         ql = self.pooled[0] - (self.pooled[-1] - self.pooled[0])
                     if not np.isfinite(qh):
                         qh = self.pooled[-1] + (self.pooled[-1] - self.pooled[0])
+                if self.shrink_k > 0:
+                    a_sorted = np.sort(np.abs(s))
+                    sym = conformal_lower_upper(a_sorted, 2 * a)[1]
+                    sym = sym if np.isfinite(sym) else a_sorted[-1]
+                    m_tail = len(s) * a / 2
+                    w = m_tail / (m_tail + self.shrink_k)
+                    ql, qh = w * ql + (1 - w) * (-sym), w * qh + (1 - w) * sym
                 lo[m, j], hi[m, j] = ql, qh
         # enforce nesting: wider levels can only extend the range
         lo[:, order] = np.minimum.accumulate(lo[:, order], axis=1)
@@ -123,33 +134,54 @@ class AdaptiveConformal:
     gamma: float = 0.005
     window: int = 3000
     levels: tuple = LEVELS
+    per_group: bool = False
 
     def run(self, days, y, y_hat, sigma, groups, calib_scores, calib_groups, min_group: int = 80):
         days = np.asarray(days)
         y, y_hat, sigma, groups = map(np.asarray, (y, y_hat, sigma, groups))
         order = np.argsort(days, kind="mergesort")
-        alpha_t = np.array([1 - lev for lev in self.levels])
-        target = alpha_t.copy()
+        target = np.array([1 - lev for lev in self.levels])
+        # one miscoverage tracker per liquidity group (per_group) or one shared tracker
+        keys = sorted(set(np.unique(groups)) | set(np.unique(calib_groups))) if self.per_group else [None]
+        alpha = {k: target.copy() for k in keys}
         pool_s = list(np.asarray(calib_scores)[-self.window :])
         pool_g = list(np.asarray(calib_groups)[-self.window :])
         lo = np.empty((len(y), len(self.levels)))
         hi = np.empty((len(y), len(self.levels)))
         alpha_hist = []
-        uniq_days = np.unique(days[order])
-        for d in uniq_days:
+        for d in np.unique(days[order]):
             idx = order[days[order] == d]
             mc = MondrianConformal(min_group=min_group).fit(np.array(pool_s), np.array(pool_g))
-            eff_levels = 1 - np.clip(alpha_t, 1e-4, 0.9)
-            lq, hq = mc.tail_quantiles(groups[idx], eff_levels)
-            # keep nesting in the *nominal* level order
-            lq = np.minimum.accumulate(lq, axis=1)
-            hq = np.maximum.accumulate(hq, axis=1)
-            lo[idx], hi[idx] = intervals(y_hat[idx], sigma[idx], lq, hq)
-            miss = (y[idx, None] < lo[idx]) | (y[idx, None] > hi[idx])
-            alpha_t = alpha_t + self.gamma * (target * len(idx) - miss.sum(axis=0))
-            alpha_hist.append((d, *alpha_t))
+            for k in keys:
+                sub = idx if k is None else idx[groups[idx] == k]
+                if len(sub) == 0:
+                    continue
+                eff_levels = 1 - np.clip(alpha[k], 1e-4, 0.9)
+                lq, hq = mc.tail_quantiles(groups[sub], eff_levels)
+                lq = np.minimum.accumulate(lq, axis=1)  # keep nesting in the nominal level order
+                hq = np.maximum.accumulate(hq, axis=1)
+                lo[sub], hi[sub] = intervals(y_hat[sub], sigma[sub], lq, hq)
+                miss = (y[sub, None] < lo[sub]) | (y[sub, None] > hi[sub])
+                alpha[k] = alpha[k] + self.gamma * (target * len(sub) - miss.sum(axis=0))
+            alpha_hist.append((d, *np.mean([alpha[k] for k in keys], axis=0)))
             new_scores = (y[idx] - y_hat[idx]) / sigma[idx]
             pool_s.extend(new_scores.tolist())
             pool_g.extend(groups[idx].tolist())
             pool_s, pool_g = pool_s[-self.window :], pool_g[-self.window :]
+        # state after the last observed day: what a live desk would use for tomorrow's ranges
+        self.final_alpha = {k: tuple(float(v) for v in 1 - np.clip(a, 1e-4, 0.9)) for k, a in alpha.items()}
+        self.final_levels = self.final_alpha[None] if not self.per_group else tuple(
+            float(v) for v in np.mean([np.array(v) for v in self.final_alpha.values()], axis=0))
+        self.final_conformal = MondrianConformal(min_group=min_group).fit(np.array(pool_s), np.array(pool_g))
         return lo, hi, np.array(alpha_hist)
+
+    def live_tail_quantiles(self, groups: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Nested score quantiles for new valuations, using the levels tuned up to the last day."""
+        groups = np.asarray(groups)
+        lq = np.empty((len(groups), len(self.levels)))
+        hq = np.empty((len(groups), len(self.levels)))
+        for g in np.unique(groups):
+            m = groups == g
+            lev = self.final_alpha.get(g if self.per_group else None, self.final_levels)
+            lq[m], hq[m] = self.final_conformal.tail_quantiles(groups[m], lev)
+        return np.minimum.accumulate(lq, axis=1), np.maximum.accumulate(hq, axis=1)

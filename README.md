@@ -28,7 +28,7 @@ timed in CI and must stay under 180 s. Outputs land in `reports/`.
 | `make run` | build + fit + evaluate + value every bond + write reports |
 | `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
 | `make run DATA=/path/to/folder` | same, on **your own market data** (format below) |
-| `make test` | full test suite inside the container (57 tests; property tests generate 60–150 cases each) |
+| `make test` | full test suite inside the container (64 tests; property tests generate 60–150 cases each) |
 | `make stress` | four shock scenarios, static vs adaptive conformal |
 | `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
 | `make benchmark` | our design vs 6 alternative algorithms on 6 unseen worlds (`reports/benchmark/`) |
@@ -44,21 +44,21 @@ uv run bondval value --data data/sample --isin INE08100001
 
 | | Model | Strongest baseline (last trade + market move) |
 |---|---|---|
-| Spread error, MAE | **11.6 bp** | 15.5 bp |
-| 90% range coverage (target 0.90) | **0.896** | 0.892 |
-| 90% range width | **49.5 bp** | 61.9 bp |
+| Spread error, MAE | **11.3 bp** | 15.5 bp |
+| 90% range coverage (target 0.90) | **0.903** | 0.894 |
+| 90% range width | **48.0 bp** | 61.8 bp |
 | 99% range coverage (target 0.99) | **0.993** | 0.991 |
-| Spread error vs hidden true value | **11.0 bp** (price 0.36 per ₹100) | 15.4 bp |
+| Spread error vs hidden true value | **10.6 bp** (price 0.35 per ₹100) | 15.4 bp |
 
-Improvement vs the best baseline: 3.4–4.3 bp (95% day-block bootstrap), Diebold-Mariano p = 4e-47.
+Improvement vs the best baseline: 3.8–4.6 bp (95% day-block bootstrap), Diebold-Mariano p = 8e-57.
 Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false alarm in 10,053 clean prints.
-Across 5 more unseen seeds: MAE 10.9–11.6 bp vs 14.1–14.7 bp, 90% coverage 0.89–0.93.
+Across 5 more unseen seeds: MAE 10.4–11.2 bp vs 14.1–14.7 bp, 90% coverage 0.90–0.93; 38 of 40 pass bars met.
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
 
-**Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): lowest spread error of 5 point
-estimators (11.8 bp vs 12.1 linear, 15.9 anchor-only, 19.3 LightGBM without anchor); among 7 range methods the
-best worst-case coverage (stale-bond group never below 0.80, vs 0.65 for constant-width ranges), while
-CQR is ~2% better on interval score. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+**Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): lowest spread error of 6 point
+estimators (11.5 bp vs 11.6 linear, 15.9 anchor-only, 19.4 LightGBM without anchor; the linear correction is
+close, LightGBM is significantly better in only 1 of 6 worlds); among 7 range methods the best worst-case coverage
+(worst liquidity group never below 0.81, vs 0.66 for constant-width ranges), while CQR is ~1% better on interval score. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ![calibration](reports/calibration.svg)
 ![baselines](reports/baseline_error.svg)
@@ -84,12 +84,17 @@ flowchart LR
 2. **Anchor, then learn the correction.** The anchor is the bond's last traded spread plus the market
    move since (rating-bucket and sector indices), else the issuer's latest trade, else the segment level.
    LightGBM learns the *residual*, so it handles spread levels it never saw (trees cannot extrapolate).
-3. **Difficulty model.** A second LightGBM, trained on a later disjoint window, predicts the size of the
+3. **Online bias correction.** Each day the estimate is nudged by half the exponentially weighted mean error
+   of prints on *strictly earlier* days (half-life 10 days), like a desk re-marking after seeing the tape.
+   A per-bond Kalman filter on the bond's offset from its segment adds "how stale and how noisy is this
+   bond's own history" as features.
+4. **Difficulty model.** A second LightGBM, trained on a later disjoint window, predicts the size of the
    error. Score = error / predicted difficulty.
-4. **Conformal ranges.** Split-conformal quantiles of that score, per liquidity group, separately for each
-   tail, with the finite-sample correction. All levels come from one distribution, so ranges are nested.
-   In streaming use, adaptive conformal inference re-tunes the levels after every observed trade.
-5. **Spread range → price range.** Price falls monotonically in spread, so coverage carries over exactly.
+5. **Conformal ranges.** Split-conformal quantiles of that score, per liquidity group, separately for each
+   tail, with the finite-sample correction; tails with few scores are shrunk toward the symmetric quantile.
+   All levels come from one distribution, so ranges are nested. In streaming use, adaptive conformal
+   inference re-tunes the levels after every observed trade (`*_adaptive` columns in `valuations.csv`).
+6. **Spread range → price range.** Price falls monotonically in spread, so coverage carries over exactly.
 
 Details and reasoning: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
@@ -117,13 +122,14 @@ just wider. With too little history to calibrate at all, it exits with code 2 an
 
 ## Outputs (`reports/`)
 
-`valuations.csv` (every live bond: spread, clean price, DV01, 50–99% spread and price ranges, flags such as
+`valuations.csv` (every live bond: spread, clean price, DV01, 50–99% spread and price ranges, the same ranges
+after adaptive re-tuning (`*_adaptive`), flags such as
 `no_own_trades`, `stale`, `near_maturity`), `metrics.json`, `report.html` (self-contained), SVG charts,
 `rejected_rows.csv`, `stress/`, `full/`.
 
 ## Testing
 
-`make test` runs 57 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+`make test` runs 64 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
 plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
 no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
 input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).

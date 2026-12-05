@@ -3,23 +3,23 @@
 <text x="60" y="22" font-size="14" font-weight="600" fill="#1f2933">Width of the 90% range at the same 90% target</text>
 <line x1="130.0" x2="130.0" y1="40" y2="176" stroke="#e4e7eb"/>
 <text x="130.0" y="192" text-anchor="middle" fill="#6b7280">0</text>
-<line x1="258.5" x2="258.5" y1="40" y2="176" stroke="#e4e7eb"/>
-<text x="258.5" y="192" text-anchor="middle" fill="#6b7280">20</text>
-<line x1="387.0" x2="387.0" y1="40" y2="176" stroke="#e4e7eb"/>
-<text x="387.0" y="192" text-anchor="middle" fill="#6b7280">40</text>
-<line x1="515.5" x2="515.5" y1="40" y2="176" stroke="#e4e7eb"/>
-<text x="515.5" y="192" text-anchor="middle" fill="#6b7280">60</text>
+<line x1="257.7" x2="257.7" y1="40" y2="176" stroke="#e4e7eb"/>
+<text x="257.7" y="192" text-anchor="middle" fill="#6b7280">20</text>
+<line x1="385.4" x2="385.4" y1="40" y2="176" stroke="#e4e7eb"/>
+<text x="385.4" y="192" text-anchor="middle" fill="#6b7280">40</text>
+<line x1="513.0" x2="513.0" y1="40" y2="176" stroke="#e4e7eb"/>
+<text x="513.0" y="192" text-anchor="middle" fill="#6b7280">60</text>
 <text x="122" y="63" text-anchor="end" fill="#1f2933">model</text>
-<rect x="130" y="48" width="318.0" height="22" fill="#2f6fdf"/>
-<text x="454.0" y="63" fill="#1f2933">49.5</text>
+<rect x="130" y="48" width="306.1" height="22" fill="#2f6fdf"/>
+<text x="442.1" y="63" fill="#1f2933">48.0</text>
 <text x="122" y="97" text-anchor="end" fill="#1f2933">last_trade</text>
-<rect x="130" y="82" width="380.9" height="22" fill="#9aa3b2"/>
-<text x="516.9" y="97" fill="#1f2933">59.3</text>
+<rect x="130" y="82" width="382.7" height="22" fill="#9aa3b2"/>
+<text x="518.7" y="97" fill="#1f2933">60.0</text>
 <text x="122" y="131" text-anchor="end" fill="#1f2933">last_trade_adj</text>
-<rect x="130" y="116" width="397.7" height="22" fill="#9aa3b2"/>
-<text x="533.7" y="131" fill="#1f2933">61.9</text>
+<rect x="130" y="116" width="394.5" height="22" fill="#9aa3b2"/>
+<text x="530.5" y="131" fill="#1f2933">61.8</text>
 <text x="122" y="165" text-anchor="end" fill="#1f2933">waterfall</text>
 <rect x="130" y="150" width="415.3" height="22" fill="#9aa3b2"/>
-<text x="551.3" y="165" fill="#1f2933">64.6</text>
+<text x="551.3" y="165" fill="#1f2933">65.0</text>
 <text x="375.0" y="214" text-anchor="middle" fill="#1f2933">average width (bp)</text>
 </svg>

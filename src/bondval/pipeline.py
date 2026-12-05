@@ -16,9 +16,11 @@ from bondval.data import DataError, MarketData
 from bondval.features import LIQUIDITY_GROUPS, MarketState, liquidity_group
 from bondval.metrics import crps_from_quantiles, interval_metrics, point_metrics
 from bondval.model import ValuationModel
+from bondval.online import OnlineBias
 from bondval.stats import day_bootstrap_ci, diebold_mariano
 
 CONFIG = Path(__file__).resolve().parents[2] / "config" / "evaluation.toml"
+ACI_PER_GROUP = False  # per-group trackers tested on dev worlds: worse worst-5-day coverage, so off
 CAL_LEVELS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99)
 TAU_GRID = tuple(np.round(np.arange(0.05, 0.96, 0.05), 2))
 
@@ -43,10 +45,16 @@ class Engine:
     state: MarketState
     model: ValuationModel
     conformal: MondrianConformal
+    adaptive: object | None = None  # AdaptiveConformal after the test window (live-use ranges)
+    bias: OnlineBias | None = None  # online correction from realised out-of-sample prints
+
+    def point(self, f: pd.DataFrame) -> np.ndarray:
+        mu = self.model.predict_point(f)
+        return mu if self.bias is None else mu + self.bias.correction(f["day"].to_numpy())
 
     def value(self, isins, days, levels=LEVELS) -> pd.DataFrame:
         f = self.state.features(np.asarray(isins), np.asarray(days, dtype=np.int64))
-        mu = self.model.predict_point(f)
+        mu = self.point(f)
         sig = self.model.predict_sigma(f)
         lq, hq = self.conformal.tail_quantiles(f["liq_group"].to_numpy(), levels)
         lo, hi = intervals(mu, sig, lq, hq)
@@ -64,6 +72,16 @@ class Engine:
             out[f"spread_hi_{k}"] = hi[:, j]
             out[f"price_lo_{k}"] = cft.clean_price(b, d, gov + hi[:, j] / 1e4)  # higher spread -> lower price
             out[f"price_hi_{k}"] = cft.clean_price(b, d, gov + lo[:, j] / 1e4)
+        if self.adaptive is not None and tuple(levels) == tuple(LEVELS):
+            # adaptive (ACI-tuned) ranges: same point, levels re-tuned on the most recent outcomes
+            alq, ahq = self.adaptive.live_tail_quantiles(f["liq_group"].to_numpy())
+            alo, ahi = intervals(mu, sig, alq, ahq)
+            for j, lev in enumerate(levels):
+                k = int(round(lev * 100))
+                out[f"spread_lo_{k}_adaptive"] = alo[:, j]
+                out[f"spread_hi_{k}_adaptive"] = ahi[:, j]
+                out[f"price_lo_{k}_adaptive"] = cft.clean_price(b, d, gov + ahi[:, j] / 1e4)
+                out[f"price_hi_{k}_adaptive"] = cft.clean_price(b, d, gov + alo[:, j] / 1e4)
         out["flags"] = self._flags(f)
         return out
 
@@ -123,10 +141,13 @@ def fit_engine(md: MarketData, split: dict, seed: int = 0):
     if len(calib) < 20:
         raise DataError(f"only {len(calib)} calibration-window trades (need 20); supply a longer or larger market history")
     model = ValuationModel(seed=seed).fit(train_a, train_b)
-    mu_c, sig_c = model.predict_point(calib), model.predict_sigma(calib)
+    raw_c, sig_c = model.predict_point(calib), model.predict_sigma(calib)
+    # bias correction inside the calibration window uses only earlier calibration prints
+    bias = OnlineBias().fit(calib["day"].to_numpy(), calib["target_spread"].to_numpy() - raw_c)
+    mu_c = raw_c + bias.correction(calib["day"].to_numpy())
     scores_c = (calib["target_spread"].to_numpy() - mu_c) / sig_c
     conf = MondrianConformal().fit(scores_c, calib["liq_group"].to_numpy())
-    engine = Engine(state=state, model=model, conformal=conf)
+    engine = Engine(state=state, model=model, conformal=conf, bias=bias)
     return engine, tg, sd, {"scores": scores_c, "groups": calib["liq_group"].to_numpy(), "calib": calib}
 
 
@@ -150,7 +171,14 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
         raise DataError(f"only {len(test)} test-window trades to evaluate on (need 50); supply a longer history")
     y = test["target_spread"].to_numpy()
     m = engine.model
-    mu, sig = m.predict_point(test), m.predict_sigma(test)
+    calib = cal["calib"]
+    raw_t, sig = m.predict_point(test), m.predict_sigma(test)
+    # streaming: each test day is corrected with prints from strictly earlier days (calibration + test)
+    engine.bias = OnlineBias().fit(
+        np.concatenate([calib["day"].to_numpy(), test["day"].to_numpy()]),
+        np.concatenate([calib["target_spread"].to_numpy() - m.predict_point(calib), y - raw_t]),
+    )
+    mu = raw_t + engine.bias.correction(test["day"].to_numpy())
     groups = test["liq_group"].to_numpy()
     lq, hq = engine.conformal.tail_quantiles(groups, LEVELS)
     lo, hi = intervals(mu, sig, lq, hq)
@@ -197,7 +225,10 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
 
     frames = {"test": test.assign(mu=mu, sigma=sig, lo90=lo[:, 2], hi90=hi[:, 2], lo99=lo[:, 4], hi99=hi[:, 4])}
     if run_aci:
-        alo, ahi, hist = AdaptiveConformal().run(days, y, mu, sig, groups, cal["scores"], cal["groups"])
+        aci = AdaptiveConformal(per_group=ACI_PER_GROUP)
+        alo, ahi, hist = aci.run(days, y, mu, sig, groups, cal["scores"], cal["groups"])
+        engine.adaptive = aci
+        frames["test"] = frames["test"].assign(lo90_aci=alo[:, 2], hi90_aci=ahi[:, 2])
         cov_static = ((y >= lo[:, 2]) & (y <= hi[:, 2])).astype(float)
         cov_aci = ((y >= alo[:, 2]) & (y <= ahi[:, 2])).astype(float)
         res["aci"] = {**{f"coverage_{int(lev*100)}": float(np.mean((y >= alo[:, j]) & (y <= ahi[:, j]))) for j, lev in enumerate(LEVELS)},

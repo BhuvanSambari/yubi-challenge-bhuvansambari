@@ -32,6 +32,9 @@ N_BUCKETS = 4
 SUSPECT_BPS = 150.0
 CONFIRM_DAYS = 5
 LIQUIDITY_GROUPS = ["fresh", "recent", "stale", "very_stale"]
+# "kalman": own-trade anchor = segment level + a per-bond Kalman-filtered offset over ALL past prints
+# (big prints count more, old information fades). "last": offset from the single last print day.
+ANCHOR_MODE = "last"  # dev worlds: Kalman as anchor 12.38 bp; as extra features (kf_sd, kf_minus_last) 12.18 bp
 GROUP_EDGES_DAYS = [7, 30, 120]
 
 FEATURES = [
@@ -58,6 +61,8 @@ FEATURES = [
     "g_vol",
     "anchor_kind",
     "anchor_minus_segment",
+    "kf_sd",
+    "kf_minus_last",
 ]
 
 
@@ -151,6 +156,7 @@ class MarketState:
         st._screen()
         st._bond_day_obs()
         st._indices()
+        st._kalman()
         return st
 
     def days(self, ts) -> np.ndarray:
@@ -293,6 +299,55 @@ class MarketState:
         self.g_index, self.s_index = G, S
 
     # ---------------------------------------------------------------------------------
+    def _kalman(self) -> None:
+        """Local-level Kalman filter per bond on its offset from the segment level.
+
+        offset_k = spread_k - segment(day_k); state x drifts as a random walk (variance q per day);
+        each print observes x with noise r * w_ref / w (bigger prints are more precise). Prior x ~ N(0, p0):
+        a bond with one noisy print is shrunk toward its segment. q, r, p0 are estimated by method of
+        moments on prints before the fit cut-off only (no look-ahead into the evaluation windows).
+        """
+        o = self.obs
+        sec = pd.Categorical(o["sector"], categories=self.sectors).codes
+        notch = o["notch"].to_numpy(dtype=float)
+        day = o["day"].to_numpy(np.int64)
+        seg = (self.matrix.level(notch, o["tau"].to_numpy(dtype=float))
+               + self._index_on(self.g_index, day, bucket_of(notch)) + self._index_on(self.s_index, day, sec))
+        off = o["spread"].to_numpy(dtype=float) - seg
+        w = o["w"].to_numpy(dtype=float)
+        w_fit = w[day < self.fit_end]  # reference weight from training prints only (no look-ahead)
+        w_ref = float(np.median(w_fit)) if len(w_fit) else 1.0
+        # --- method of moments on training prints: E[(x_j - x_i)^2] = 2 r + q * gap
+        fit = o.assign(off=off)[day < self.fit_end].sort_values(["isin", "day"], kind="mergesort")
+        same = fit["isin"].to_numpy()[1:] == fit["isin"].to_numpy()[:-1]
+        gap = np.diff(fit["day"].to_numpy(np.int64))[same]
+        d2 = (np.diff(fit["off"].to_numpy()) ** 2)[same]
+        keep = (gap > 0) & (gap <= 180) & (d2 <= np.quantile(d2, 0.98) if len(d2) else True)
+        if keep.sum() >= 50:
+            slope, icpt = np.polyfit(gap[keep], d2[keep], 1)
+        else:
+            slope, icpt = 1.0, 50.0
+        self.kf_r = float(max(icpt / 2.0, 1.0))
+        self.kf_q = float(max(slope, 0.05))
+        first = fit.groupby("isin")["off"].first().to_numpy()
+        self.kf_p0 = float(max(np.var(first) - self.kf_r, 4.0)) if len(first) > 10 else 400.0
+        # --- filter in information-arrival order
+        order = np.lexsort((day, o["avail"].to_numpy(np.int64), o["isin"].to_numpy()))
+        isin_s = o["isin"].to_numpy()[order]
+        xs, ps = np.empty(len(o)), np.empty(len(o))
+        cur, x, P, last = None, 0.0, self.kf_p0, 0
+        for k, i in enumerate(order):
+            if isin_s[k] != cur:
+                cur, x, P, last = isin_s[k], 0.0, self.kf_p0, day[i]
+            P = P + self.kf_q * max(day[i] - last, 0)
+            R = self.kf_r * w_ref / max(w[i], 1e-6)
+            g = P / (P + R)
+            x = x + g * (off[i] - x)
+            P = (1 - g) * P
+            last = max(last, day[i])
+            xs[i], ps[i] = x, P
+        self.obs = o.assign(kf_x=xs, kf_P=ps)
+
     def _index_before(self, arr2d: np.ndarray, days: np.ndarray, col: np.ndarray) -> np.ndarray:
         """Index value at the last calendar day strictly before each day (0 before start)."""
         pos = np.searchsorted(self.calendar, days, side="left") - 1
@@ -329,7 +384,7 @@ class MarketState:
 
         q = pd.DataFrame({"isin": isins, "issuer_id": issuer, "t": days, "qid": np.arange(n)})
         obs = self.obs
-        o = obs[["isin", "avail", "day", "spread", "size", "notch", "tau"]].rename(
+        o = obs[["isin", "avail", "day", "spread", "size", "notch", "tau", "kf_x", "kf_P"]].rename(
             columns={"day": "o_day", "spread": "o_spread", "size": "o_size", "notch": "o_notch", "tau": "o_tau"}
         )
         m = pd.merge_asof(
@@ -370,7 +425,13 @@ class MarketState:
 
         use_own = has_own & (days_since <= 180)
         use_iss = ~use_own & has_iss & (days_since_iss <= 90)
-        anchor = np.where(use_own, last_adj, np.where(use_iss, iss_adj, segment))
+        anchor_classic = np.where(use_own, last_adj, np.where(use_iss, iss_adj, segment))
+        kf_x = m["kf_x"].to_numpy(dtype=float)
+        kf_var = m["kf_P"].to_numpy(dtype=float) + self.kf_q * np.nan_to_num(days_since, nan=0.0)
+        kf_sd = np.where(has_own, np.sqrt(np.maximum(kf_var, 0.0)), np.sqrt(self.kf_p0))
+        own_value = segment + kf_x if ANCHOR_MODE == "kalman" else last_adj
+        kf_minus_last = np.where(has_own, segment + kf_x - last_adj, 0.0)  # filtered vs single-print view
+        anchor = np.where(use_own, own_value, np.where(use_iss, iss_adj, segment))
         anchor_kind = np.where(use_own, 0, np.where(use_iss, 1, 2))
 
         counts = {w: np.zeros(n) for w in (30, 90, 365)}
@@ -420,7 +481,7 @@ class MarketState:
                 "iss_spread_raw": mi["i_spread"].to_numpy(dtype=float),
                 "iss_tau": mi["i_tau"].to_numpy(dtype=float),
                 "f_iss": f_iss,
-                "own_offset": last_adj - segment,
+                "own_offset": own_value - segment,
                 "issuer_offset": iss_adj - segment,
                 "days_since_issuer": days_since_iss,
                 "move_since": move_own,
@@ -428,6 +489,9 @@ class MarketState:
                 "s_level": s_now,
                 "g_vol": g_vol,
                 "anchor": anchor,
+                "anchor_classic": anchor_classic,
+                "kf_sd": kf_sd,
+                "kf_minus_last": kf_minus_last,
                 "anchor_kind": anchor_kind,
                 "anchor_minus_segment": anchor - segment,
                 "liq_group": liquidity_group(days_since),

@@ -78,11 +78,32 @@ depend on batch composition). Same numbers locally and in Docker.
 Real data adapters (NSE/BSE trade reports, FBIL/CCIL curves, rating-agency feeds); NSE holiday calendar;
 callable/put-able bonds via option-adjusted spreads; learned bond-similarity neighbours instead of
 rating×sector segments; online daily re-training to remove the remaining under-reaction to persistent
-trends (bias +1.5 bp on the sample); a service with model registry and drift monitoring.
+trends (bias +0.6 bp on the sample even after the online correction); a service with model registry and drift monitoring.
 
 ## D11. Benchmarked against alternatives, and not re-tuned on the test worlds
 `make benchmark` swaps one design choice at a time (no anchor, linear correction, no refit; Gaussian,
 plain, normalised and quantile-regression (CQR) ranges, symmetric tails) on 6 unseen worlds. Ours has the
-lowest point error and the best worst-group coverage; CQR is ~2% better on interval score on unseen worlds,
+lowest point error and the best worst-group coverage; CQR is ~1–2% better on interval score on unseen worlds,
 while ours was better on the development world. Switching after seeing test results would be tuning on the
 test set, so the method stays and the result is reported as found. Details: `docs/EVALUATION.md`.
+
+## D12. Second round: online bias correction, Kalman history, shrunk tails (champion vs challenger)
+To avoid overfitting to the worlds already reported, every idea was tried on **new development worlds**
+(seeds 50–54, a sector crash, a regime switch), then frozen and compared with the previous version once on
+**12 sealed worlds** generated afterwards (`docs/EVALUATION.md`, 3b). MAE 12.45 → 11.86 bp, better in 12/12.
+* **Online bias correction** (`online.py`). The residual model under-reacts to persistent drifts, so errors
+  lean one way for weeks. Each day's estimate adds 0.5 × the exponentially weighted mean error of prints
+  on *strictly earlier* days (half-life 10 days, one global correction). Per-bucket corrections and full
+  strength (1.0) were worse on the development worlds; full strength over-corrected after a sector crash.
+* **Kalman local-level filter per bond** on the bond's offset from its segment. Noise variances come from
+  training prints only (method of moments on consecutive-print differences). Used as two features
+  (filter uncertainty; filtered value minus last trade), not as the anchor: as the anchor it was worse
+  (12.38 vs 12.18 bp on development worlds). The scale model does not see them: they cost worst-group coverage.
+* **Shrunk tails.** Each asymmetric tail quantile is blended toward the symmetric |score| quantile with
+  weight m/(m+5), where m is the expected number of scores beyond it. Fixes noisy 95/99% tails in small groups.
+* **Adaptive ranges in the output.** The ACI-tuned levels at the end of the test window are written as
+  `*_adaptive` columns next to the static ranges.
+* **Dropped:** trade-size weights, a ridge/LightGBM blend, per-group ACI trackers (worse worst-5-day
+  coverage) and time-weighted calibration. None helped on the development worlds.
+* **Cost:** static coverage after a sector crash fell 0.77 → 0.76 and in a liquidity drought 0.89 → 0.88;
+  adaptive coverage is unchanged.

@@ -20,7 +20,8 @@ def last_trade(f: pd.DataFrame) -> np.ndarray:
 
 
 def last_trade_adj(f: pd.DataFrame) -> np.ndarray:
-    return f["anchor"].to_numpy()
+    # the classic analyst rule (single last print + market move), independent of the engine's anchor
+    return f["anchor_classic"].to_numpy() if "anchor_classic" in f else f["anchor"].to_numpy()
 
 
 def waterfall(f: pd.DataFrame) -> np.ndarray:

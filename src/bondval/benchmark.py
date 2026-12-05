@@ -9,7 +9,8 @@ Point estimators (scored by MAE / RMSE / bias, Diebold-Mariano vs ours):
   ridge_residual      linear (ridge) correction of the anchor           -> is non-linearity needed?
   lgbm_direct_level   LightGBM predicting the spread level, no anchor    -> is the anchor needed?
   lgbm_residual_A     our model without the A+B refit                    -> is the refit needed?
-  ours                LightGBM residual on the anchor, refit on A+B
+  ours_no_online      our model without the online bias correction       -> is the correction needed?
+  ours                LightGBM residual on the anchor, refit on A+B, online bias correction
 
 Ranges at 80/90/95% (all around the same point estimate `ours`, so only the range method varies):
   gaussian            mu +- z * sd(calibration residuals)            parametric, no guarantee
@@ -37,6 +38,7 @@ from bondval.data import MarketData
 from bondval.features import FEATURES, LIQUIDITY_GROUPS
 from bondval.metrics import interval_score, point_metrics
 from bondval.model import POINT_PARAMS
+from bondval.online import OnlineBias
 from bondval.pipeline import fit_engine, load_protocol
 from bondval.stats import diebold_mariano
 
@@ -110,8 +112,13 @@ def run_benchmark(md: MarketData, seed: int = 0) -> dict:
         "ridge_residual": T["anchor"].to_numpy() + ridge(T),
         "lgbm_direct_level": direct.predict(T[FEATURES]),
         "lgbm_residual_A": T["anchor"].to_numpy() + a_only.predict(T[FEATURES]),
-        "ours": model.predict_point(T),
+        "ours_no_online": model.predict_point(T),
     }
+    # online correction exactly as in evaluate(): residuals of strictly earlier out-of-sample prints
+    raw_c, raw_t = model.predict_point(C), points["ours_no_online"]
+    dC, dT = C["day"].to_numpy(), T["day"].to_numpy()
+    walk = OnlineBias().fit(np.r_[dC, dT], np.r_[yC - raw_c, yT - raw_t])
+    points["ours"] = raw_t + walk.correction(dT)
     point_rows = []
     for name, mu in points.items():
         row = {"method": name, **{k: v for k, v in point_metrics(yT, mu).items() if k != "n"}}
@@ -123,7 +130,7 @@ def run_benchmark(md: MarketData, seed: int = 0) -> dict:
         point_rows.append(row)
 
     # ---- range methods (same point estimate) ------------------------------------------
-    muT, muC = model.predict_point(T), model.predict_point(C)
+    muT, muC = points["ours"], engine.point(C)
     sT, sC = model.predict_sigma(T), model.predict_sigma(C)
     resC = yC - muC
     L = len(BENCH_LEVELS)

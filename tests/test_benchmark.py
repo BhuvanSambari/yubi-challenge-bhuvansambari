@@ -10,7 +10,7 @@ def test_benchmark_compares_all_methods(small_md):
     r = run_benchmark(small_md)
     pts = {row["method"]: row for row in r["points"]}
     rng = {row["method"]: row for row in r["ranges"]}
-    assert set(pts) == {"anchor_only", "ridge_residual", "lgbm_direct_level", "lgbm_residual_A", "ours"}
+    assert set(pts) == {"anchor_only", "ridge_residual", "lgbm_direct_level", "lgbm_residual_A", "ours_no_online", "ours"}
     assert set(rng) == {"gaussian", "gaussian_hetero", "conformal_abs", "conformal_norm", "cqr",
                         "mondrian_norm_sym", "ours"}
     # the learned correction must beat the rule-based anchor it starts from
