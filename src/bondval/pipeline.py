@@ -16,7 +16,7 @@ from bondval.data import DataError, MarketData
 from bondval.features import LIQUIDITY_GROUPS, MarketState, liquidity_group
 from bondval.metrics import crps_from_quantiles, interval_metrics, point_metrics
 from bondval.model import ValuationModel
-from bondval.online import OnlineBias
+from bondval.online import OnlineBias, OnlineScale
 from bondval.stats import day_bootstrap_ci, diebold_mariano
 
 CONFIG = Path(__file__).resolve().parents[2] / "config" / "evaluation.toml"
@@ -47,15 +47,20 @@ class Engine:
     conformal: MondrianConformal
     adaptive: object | None = None  # AdaptiveConformal after the test window (live-use ranges)
     bias: OnlineBias | None = None  # online correction from realised out-of-sample prints
+    scale: OnlineScale | None = None  # volatility multiplier of sigma from realised out-of-sample errors
 
     def point(self, f: pd.DataFrame) -> np.ndarray:
         mu = self.model.predict_point(f)
         return mu if self.bias is None else mu + self.bias.correction(f["day"].to_numpy())
 
+    def sigma(self, f: pd.DataFrame) -> np.ndarray:
+        s = self.model.predict_sigma(f)
+        return s if self.scale is None else s * self.scale.factor(f["day"].to_numpy())
+
     def value(self, isins, days, levels=LEVELS) -> pd.DataFrame:
         f = self.state.features(np.asarray(isins), np.asarray(days, dtype=np.int64))
         mu = self.point(f)
-        sig = self.model.predict_sigma(f)
+        sig = self.sigma(f)
         lq, hq = self.conformal.tail_quantiles(f["liq_group"].to_numpy(), levels)
         lo, hi = intervals(mu, sig, lq, hq)
         cft, b, d = self.state.cft, f["b"].to_numpy(), f["day"].to_numpy()
@@ -145,10 +150,13 @@ def fit_engine(md: MarketData, split: dict, seed: int = 0):
     # bias correction inside the calibration window uses only earlier calibration prints
     bias = OnlineBias().fit(calib["day"].to_numpy(), calib["target_spread"].to_numpy() - raw_c)
     mu_c = raw_c + bias.correction(calib["day"].to_numpy())
-    scores_c = (calib["target_spread"].to_numpy() - mu_c) / sig_c
+    # volatility multiplier inside the calibration window, again from strictly earlier calibration days
+    z_c = (calib["target_spread"].to_numpy() - mu_c) / sig_c
+    scale = OnlineScale().fit(calib["day"].to_numpy(), z_c)
+    scores_c = z_c / scale.factor(calib["day"].to_numpy())
     conf = MondrianConformal().fit(scores_c, calib["liq_group"].to_numpy())
-    engine = Engine(state=state, model=model, conformal=conf, bias=bias)
-    return engine, tg, sd, {"scores": scores_c, "groups": calib["liq_group"].to_numpy(), "calib": calib}
+    engine = Engine(state=state, model=model, conformal=conf, bias=bias, scale=scale)
+    return engine, tg, sd, {"scores": scores_c, "groups": calib["liq_group"].to_numpy(), "calib": calib, "z": z_c}
 
 
 def _group_table(df: pd.DataFrame, y, mu, lo, hi, key: str) -> list[dict]:
@@ -172,13 +180,18 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
     y = test["target_spread"].to_numpy()
     m = engine.model
     calib = cal["calib"]
-    raw_t, sig = m.predict_point(test), m.predict_sigma(test)
+    raw_t, sig_raw = m.predict_point(test), m.predict_sigma(test)
     # streaming: each test day is corrected with prints from strictly earlier days (calibration + test)
     engine.bias = OnlineBias().fit(
         np.concatenate([calib["day"].to_numpy(), test["day"].to_numpy()]),
         np.concatenate([calib["target_spread"].to_numpy() - m.predict_point(calib), y - raw_t]),
     )
     mu = raw_t + engine.bias.correction(test["day"].to_numpy())
+    # volatility multiplier: standardised errors of strictly earlier days (calibration + test)
+    engine.scale = OnlineScale().fit(
+        np.concatenate([calib["day"].to_numpy(), test["day"].to_numpy()]), np.concatenate([cal["z"], (y - mu) / sig_raw])
+    )
+    sig = sig_raw * engine.scale.factor(test["day"].to_numpy())
     groups = test["liq_group"].to_numpy()
     lq, hq = engine.conformal.tail_quantiles(groups, LEVELS)
     lo, hi = intervals(mu, sig, lq, hq)

@@ -38,7 +38,7 @@ from bondval.data import DataError, MarketData
 from bondval.features import FEATURES, LIQUIDITY_GROUPS
 from bondval.metrics import interval_score, point_metrics
 from bondval.model import POINT_PARAMS
-from bondval.online import OnlineBias
+from bondval.online import OnlineBias, OnlineScale
 from bondval.pipeline import fit_engine, load_protocol
 from bondval.stats import diebold_mariano
 
@@ -132,6 +132,9 @@ def run_benchmark(md: MarketData, seed: int = 0) -> dict:
     # ---- range methods (same point estimate) ------------------------------------------
     muT, muC = points["ours"], engine.point(C)
     sT, sC = model.predict_sigma(T), model.predict_sigma(C)
+    # our sigma includes the causal volatility multiplier, exactly as in evaluate()
+    vol = OnlineScale().fit(np.r_[dC, dT], np.r_[cal["z"], (yT - muT) / sT])
+    sT, sC = sT * vol.factor(dT), sC * vol.factor(dC)
     resC = yC - muC
     L = len(BENCH_LEVELS)
     ranges = {}

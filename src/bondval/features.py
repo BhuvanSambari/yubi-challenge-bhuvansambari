@@ -11,6 +11,7 @@ Pipeline of this module
     3. bad-print screen: big deviations from peers are quarantined until another trade confirms
     4. bond-day observations (size-weighted) keyed by availability date
     5. adaptive daily indices: rating-bucket level and sector level (robust, median based)
+    5b. per-bond Kalman filter and joint bucket + issuer + bond state-space filter (bondval.joint)
     6. features for arbitrary (isin, date) queries, including the "anchor" estimate
 """
 
@@ -23,6 +24,7 @@ import pandas as pd
 
 from bondval.curve import YieldCurves
 from bondval.data import DataError, MarketData
+from bondval.joint import JointFilter
 from bondval.pricing import CashflowTable
 
 TENOR_EDGES = np.array([0, 2, 4, 6, 9, 40.0])
@@ -63,6 +65,8 @@ FEATURES = [
     "anchor_minus_segment",
     "kf_sd",
     "kf_minus_last",
+    "ss_dev",
+    "ss_sd",
 ]
 
 
@@ -143,6 +147,7 @@ class MarketState:
     g_index: np.ndarray = field(init=False)  # (len(calendar), N_BUCKETS)
     s_index: np.ndarray = field(init=False)  # (len(calendar), n_sectors)
     sectors: list[str] = field(init=False)
+    joint: JointFilter = field(init=False)
 
     # ---------------------------------------------------------------------------------
     @classmethod
@@ -157,6 +162,7 @@ class MarketState:
         st._bond_day_obs()
         st._indices()
         st._kalman()
+        st._joint()
         return st
 
     def days(self, ts) -> np.ndarray:
@@ -350,6 +356,13 @@ class MarketState:
             xs[i], ps[i] = x, P
         self.obs = o.assign(kf_x=xs, kf_P=ps)
 
+    def _joint(self) -> None:
+        """Joint bucket + issuer + bond state-space filter (bondval.joint); training prints set its parameters."""
+        o = self.obs
+        self.joint = JointFilter.fit(o["avail"].to_numpy(np.int64), bucket_of(o["notch"].to_numpy(dtype=float)),
+                                     o["issuer_id"].to_numpy(), o["isin"].to_numpy(), o["resid"].to_numpy(dtype=float),
+                                     o["size"].to_numpy(dtype=float), self.fit_end)
+
     def _index_before(self, arr2d: np.ndarray, days: np.ndarray, col: np.ndarray) -> np.ndarray:
         """Index value at the last calendar day strictly before each day (0 before start)."""
         pos = np.searchsorted(self.calendar, days, side="left") - 1
@@ -435,6 +448,7 @@ class MarketState:
         kf_minus_last = np.where(has_own, segment + kf_x - last_adj, 0.0)  # filtered vs single-print view
         anchor = np.where(use_own, own_value, np.where(use_iss, iss_adj, segment))
         anchor_kind = np.where(use_own, 0, np.where(use_iss, 1, 2))
+        j_mean, j_var = self.joint.query(bucket, issuer, isins, days)
 
         counts = {w: np.zeros(n) for w in (30, 90, 365)}
         av = obs.groupby("isin")["avail"].apply(lambda s: np.sort(s.to_numpy()))
@@ -496,6 +510,8 @@ class MarketState:
                 "kf_minus_last": kf_minus_last,
                 "anchor_kind": anchor_kind,
                 "anchor_minus_segment": anchor - segment,
+                "ss_dev": f_now + j_mean - anchor,
+                "ss_sd": np.sqrt(j_var),
                 "liq_group": liquidity_group(days_since),
             }
         )

@@ -28,7 +28,7 @@ timed in CI and must stay under 180 s. Outputs land in `reports/`.
 | `make run` | build + fit + evaluate + value every bond + write reports |
 | `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
 | `make run DATA=/path/to/folder` | same, on **your own market data** (format below) |
-| `make test` | full test suite inside the container (83 tests; property tests generate 60–150 cases each) |
+| `make test` | full test suite inside the container (88 tests; property tests generate 60–150 cases each) |
 | `make stress` | four shock scenarios, static vs adaptive conformal |
 | `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
 | `make benchmark` | our design vs 6 alternative algorithms on 6 unseen worlds (`reports/benchmark/`) |
@@ -44,21 +44,24 @@ uv run bondval value --data data/sample --isin INE08100001
 
 | | Model | Strongest baseline (last trade + market move) |
 |---|---|---|
-| Spread error, MAE | **11.3 bp** | 15.5 bp |
-| 90% range coverage (target 0.90) | **0.903** | 0.894 |
-| 90% range width | **48.0 bp** | 61.8 bp |
+| Spread error, MAE | **10.0 bp** | 15.5 bp |
+| 90% range coverage (target 0.90) | **0.913** | 0.894 |
+| 90% range width | **45.1 bp** | 61.8 bp |
 | 99% range coverage (target 0.99) | **0.993** | 0.991 |
-| Spread error vs hidden true value | **10.6 bp** (price 0.35 per ₹100) | 15.4 bp |
+| Spread error vs hidden true value | **8.5 bp** (price 0.28 per ₹100) | 15.4 bp |
 
-Improvement vs the best baseline: 3.8–4.6 bp (95% day-block bootstrap), Diebold-Mariano p = 8e-57.
+Improvement vs the best baseline: 5.0–5.9 bp (95% day-block bootstrap), Diebold-Mariano p = 5e-85.
 Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false alarm in 10,053 clean prints.
-Across 5 more unseen seeds: MAE 10.4–11.2 bp vs 14.1–14.7 bp, 90% coverage 0.90–0.93; 38 of 40 pass bars met.
+Across 5 more unseen seeds: MAE 9.4–10.2 bp vs 14.1–14.7 bp, 90% coverage 0.91–0.92; 40 of 40 pass bars met
+(including regime-switch, fat-tail and wide-spread worlds).
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
 
-**Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): lowest spread error of 6 point
-estimators (11.5 bp vs 11.6 linear, 15.9 anchor-only, 19.4 LightGBM without anchor; the linear correction is
-close, LightGBM is significantly better in only 1 of 6 worlds); among 7 range methods the best worst-case coverage
-(worst liquidity group never below 0.81, vs 0.66 for constant-width ranges), while CQR is ~1% better on interval score. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
+**Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): the anchor-plus-correction design
+beats anchor-only (15.9 bp) and LightGBM without an anchor (18.9 bp) everywhere. With the state-space features
+a *linear* correction is now as good as LightGBM (10.3 vs 10.4 bp; linear significantly better in 1 of 6
+worlds), reported as found rather than hidden. Among 7 range methods, all normalised ones are within 2% on
+interval score (CQR best, 57.8 vs 58.9) and keep the worst liquidity group at 0.87 or above in every world,
+vs 0.75 for constant-width ranges. What every metric means and how to check it: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ![calibration](reports/calibration.svg)
 ![baselines](reports/baseline_error.svg)
@@ -72,7 +75,7 @@ flowchart LR
     A[CSV inputs<br/>bonds, trades,<br/>G-sec curve, ratings] --> B[Validate<br/>reject rows with reasons]
     B --> C[Pricing core<br/>SEBI Act/Act, XIRR yield,<br/>NSS G-sec curve]
     C --> D[Market state<br/>bad-print screen,<br/>spread matrix, daily indices]
-    D --> E[Point-in-time features<br/>anchor = last trade + move,<br/>issuer, segment]
+    D --> E[Point-in-time features<br/>anchor = last trade + move,<br/>issuer, segment,<br/>state-space filters]
     E --> F[LightGBM<br/>residual model + scale model]
     F --> G[Conformal layer<br/>Mondrian, asymmetric,<br/>adaptive under shift]
     G --> H[Spread range -> price range<br/>valuations.csv, report.html]
@@ -87,9 +90,12 @@ flowchart LR
 3. **Online bias correction.** Each day the estimate is nudged by half the exponentially weighted mean error
    of prints on *strictly earlier* days (half-life 10 days), like a desk re-marking after seeing the tape.
    A per-bond Kalman filter on the bond's offset from its segment adds "how stale and how noisy is this
-   bond's own history" as features.
+   bond's own history" as features. A joint state-space filter (rating-bucket factor + issuer premium +
+   bond basis) shares information across bonds: a print in one bond moves its silent siblings. Its
+   filtered value and uncertainty are two more features.
 4. **Difficulty model.** A second LightGBM, trained on a later disjoint window, predicts the size of the
-   error. Score = error / predicted difficulty.
+   error. It is multiplied by a volatility factor from recent standardised errors (strictly earlier days),
+   so ranges widen within days of a shock. Score = error / predicted difficulty.
 5. **Conformal ranges.** Split-conformal quantiles of that score, per liquidity group, separately for each
    tail, with the finite-sample correction; tails with few scores are shrunk toward the symmetric quantile.
    All levels come from one distribution, so ranges are nested. In streaming use, adaptive conformal
@@ -137,7 +143,7 @@ after adaptive re-tuning (`*_adaptive`), flags such as
 
 ## Testing
 
-`make test` runs 83 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+`make test` runs 88 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
 plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
 no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
 input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).

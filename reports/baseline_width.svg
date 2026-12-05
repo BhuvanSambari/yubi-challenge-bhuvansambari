@@ -10,8 +10,8 @@
 <line x1="513.0" x2="513.0" y1="40" y2="176" stroke="#e4e7eb"/>
 <text x="513.0" y="192" text-anchor="middle" fill="#6b7280">60</text>
 <text x="122" y="63" text-anchor="end" fill="#1f2933">model</text>
-<rect x="130" y="48" width="306.1" height="22" fill="#2f6fdf"/>
-<text x="442.1" y="63" fill="#1f2933">48.0</text>
+<rect x="130" y="48" width="288.1" height="22" fill="#2f6fdf"/>
+<text x="424.1" y="63" fill="#1f2933">45.1</text>
 <text x="122" y="97" text-anchor="end" fill="#1f2933">last_trade</text>
 <rect x="130" y="82" width="382.7" height="22" fill="#9aa3b2"/>
 <text x="518.7" y="97" fill="#1f2933">60.0</text>

@@ -67,3 +67,36 @@ class OnlineBias:
         num, den = self.acc[j[has]] * decay, self.wts[j[has]] * decay
         out[has] = np.where(den >= MIN_WEIGHT, self.strength * num / np.maximum(den, 1e-12), 0.0)
         return out
+
+
+# Volatility scaling of the ranges: same causal EWMA, applied to squared standardised errors.
+SCALE_HALF_LIFE_DAYS = 20.0
+SCALE_CLIP = (0.5, 4.0)  # bounds on the variance multiplier (ranges at most 2x wider or 0.71x narrower)
+SCALE_ON = True
+
+
+@dataclass
+class OnlineScale:
+    """Range multiplier sqrt(EWMA of z^2 on strictly earlier days), z = (y - mu) / sigma.
+
+    When the market turns volatile, recent standardised errors grow and every range widens within days,
+    before the adaptive (ACI) layer has had time to react; in calm spells ranges tighten. The conformal
+    quantiles are calibrated on scores that already include this multiplier, so the coverage guarantee
+    is unchanged under exchangeability. With no earlier evidence the multiplier is 1.
+    """
+
+    half_life: float = SCALE_HALF_LIFE_DAYS
+    clip: tuple = SCALE_CLIP
+    ewma: OnlineBias = field(default_factory=OnlineBias)
+
+    def fit(self, days, z) -> OnlineScale:
+        z2 = np.asarray(z, dtype=float) ** 2
+        self.ewma = OnlineBias(half_life=self.half_life, strength=1.0).fit(days, z2)
+        return self
+
+    def factor(self, query_days) -> np.ndarray:
+        q = np.asarray(query_days, dtype=np.int64)
+        if not SCALE_ON:
+            return np.ones(len(q))
+        v = self.ewma.correction(q)
+        return np.sqrt(np.where(v > 0, np.clip(v, *self.clip), 1.0))

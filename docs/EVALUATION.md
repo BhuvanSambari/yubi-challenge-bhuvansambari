@@ -39,7 +39,7 @@
 | Shocks | `make stress`: rate shock, sector crash, downgrade wave, liquidity drought; static vs adaptive coverage, worst 5-day coverage, days to recover |
 | Generalisation | `make full`: 5 new seeds + regime-switch, fat-tail, wide-spread worlds |
 | Bad prints | screen scored against hidden fat-finger labels (caught / false alarms) |
-| Invariants | 83 automated tests (no look-ahead, nesting, determinism, metamorphic shift, QuantLib parity…) |
+| Invariants | 88 automated tests (no look-ahead, nesting, determinism, metamorphic shift, QuantLib parity…) |
 | Speed | batch bonds/second, single-bond p50/p99 latency, end-to-end time, cold build + run time |
 
 ## 3. Benchmark against alternative algorithms (`make benchmark`)
@@ -52,38 +52,39 @@ so only the range method differs. Full tables: `reports/benchmark/benchmark.md`.
 | Method | MAE | Stale-bond MAE | Ours significantly better in |
 |---|---|---|---|
 | Rule-based anchor only (strong desk baseline) | 15.9 | 17.3 | 6 / 6 worlds |
-| LightGBM on spread level, no anchor | 19.4 | 22.0 | 6 / 6 |
-| Linear (ridge) correction of the anchor | 11.6 | 13.3 | 1 / 6 |
-| Ours without the A+B refit | 11.7 | 13.5 | 4 / 6 |
-| Ours without the online bias correction | 11.6 | 13.4 | 3 / 6 |
-| **Ours** | **11.5** | **13.2** | – |
+| LightGBM on spread level, no anchor | 18.9 | 21.4 | 6 / 6 |
+| Linear (ridge) correction of the anchor | **10.3** | **11.5** | 0 / 6 (ridge significantly better in 1 / 6) |
+| Ours without the A+B refit | 10.4 | 11.6 | 1 / 6 |
+| Ours without the online bias correction | 10.4 | 11.6 | 1 / 6 |
+| **Ours** (LightGBM correction) | 10.4 | 11.6 | – |
 
-Reading: the anchor is the key design choice (dropping it costs 8 bp; trees cannot extrapolate levels).
-The learned correction adds ~4.4 bp over the anchor. Almost all of that is already captured by a linear
-correction: LightGBM is ahead on average but significantly better in only 1 of 6 worlds. The online bias
-correction removes about half of the residual bias (+0.6 → +0.3 bp) and is significant in 3 of 6 worlds.
+Reading: the anchor is the key design choice (dropping it costs 8.5 bp; trees cannot extrapolate levels).
+The learned correction adds ~5.5 bp over the anchor. Since the joint state-space features were added (D13),
+a linear correction captures all of it: ridge is 0.1 bp lower on average and significantly better in the
+sample world. I report this rather than switch after seeing these worlds; a ridge or blended correction,
+chosen on development worlds and checked on fresh sealed ones, is the first next step. The online bias
+correction still removes most of the residual bias (+0.22 → +0.12 bp).
 
 **Confidence ranges (90%)**
 
 | Method | Coverage | Worst group (mean / worst world) | Width | Interval score |
 |---|---|---|---|---|
-| Gaussian, constant width | 0.904 | 0.793 / **0.667** | 48.4 | 64.9 |
-| Gaussian with difficulty model | 0.905 | 0.882 / 0.782 | 50.5 | 64.9 |
-| Split conformal, absolute residual | 0.899 | 0.786 / **0.663** | 47.6 | 65.0 |
-| Normalised conformal | 0.899 | 0.876 / 0.794 | 49.4 | 64.5 |
-| CQR (Romano et al. 2019) | 0.896 | 0.867 / 0.807 | 48.2 | **64.3** |
-| Ours, symmetric tails (ablation) | 0.902 | 0.872 / 0.794 | 50.5 | 65.1 |
-| **Ours** (normalised, Mondrian, asymmetric, shrunk tails) | 0.903 | 0.879 / **0.811** | 50.7 | 65.0 |
+| Gaussian, constant width | 0.908 | 0.844 / **0.753** | 43.9 | 58.7 |
+| Gaussian with difficulty model | 0.914 | 0.898 / **0.880** | 47.4 | 58.8 |
+| Split conformal, absolute residual | 0.895 | 0.827 / **0.749** | 42.2 | 58.7 |
+| Normalised conformal | 0.906 | 0.890 / 0.870 | 45.8 | 58.6 |
+| CQR (Romano et al. 2019) | 0.893 | 0.876 / 0.815 | 42.1 | **57.8** |
+| Ours, symmetric tails (ablation) | 0.905 | 0.884 / 0.870 | 46.1 | 58.7 |
+| **Ours** (normalised, Mondrian, asymmetric, shrunk tails) | 0.909 | 0.887 / 0.870 | 46.7 | 58.9 |
 
 Reading, honestly:
 * Every calibrated method hits ~0.90 on average; the **difference is in the worst case**. Constant-width
-  methods give stale bonds only 66% coverage in the hardest world. Ours has the best worst-group coverage
-  in the worst world (0.81) and close to the best on average.
-* On interval score all methods are within ~1%; CQR is slightly better on unseen worlds. I did **not**
-  switch methods after seeing test results, because that is tuning on the test set. CQR (or a CQR +
-  Mondrian hybrid) is the first thing I would try next, validated on fresh worlds.
-* At 95% the asymmetric tails are noisier (each tail uses half the scores): interval score 78.2 vs 76.0 for
-  CQR. Shrinking small tails toward the symmetric quantile narrowed this gap.
+  methods give stale bonds only 75% coverage in the hardest world; every normalised method stays at 0.87+.
+  The difficulty model (shared by all normalised methods) does the work; our Mondrian asymmetric layer is
+  not better than plain normalised conformal here.
+* On interval score all methods are within 2%; CQR is best but has the weakest worst-world group (0.815).
+* At 95% the asymmetric tails are noisier (each tail uses half the scores): interval score 71.0 vs 68.8 for
+  CQR.
 
 ## 3b. Second-round improvements: champion vs challenger
 
@@ -109,6 +110,27 @@ time-weighted calibration (`docs/DECISIONS.md`, D12).
 Not everything improved. Stress scenarios (`make stress`): static 90% coverage after a sector crash 0.76
 (was 0.77) and in a liquidity drought 0.88 (was 0.89); adaptive coverage stays at 0.90 and 0.89.
 
+## 3c. Third-round improvements: joint state-space features + volatility-scaled ranges
+
+Chosen on development worlds only; acceptance rules fixed beforehand (lower MAE in ≥ 9/12 worlds and
+significant in most; coverage in [0.87, 0.94]; worst group not lower by > 0.01; interval score not worse;
+crash coverage not lower by > 0.02). A first attempt without volatility scaling failed the last rule on
+seeds 801–812 (by 0.0001) and was not merged. The final version was then run once on 12 fresh worlds
+(seeds 901–910, a sector crash, a regime switch):
+
+| Sealed worlds (mean of 12) | Previous (D12) | Current (D13) |
+|---|---|---|
+| Spread MAE | 12.30 | **11.09** (better in 12 / 12, Diebold-Mariano p < 0.05 in 12) |
+| 90% coverage / worst group | 0.889 / 0.857 | **0.908 / 0.879** |
+| 90% width | 50.9 | **49.3** |
+| Interval score 90% | 73.8 | **67.2** |
+| Sector-crash world: coverage / worst group | 0.79 / 0.64 | **0.89 / 0.83** |
+
+Stress scenarios (`make stress`, static 90% coverage): sector crash 0.76 → **0.85**, liquidity drought
+0.88 → **0.91**, rate shock 0.90 → 0.91, downgrade wave 0.90 → 0.92; adaptive coverage stays at 0.90.
+Cost: about 2 s more per run; in one world the worst liquidity group fell from 0.86 to 0.81.
+Details: `docs/DECISIONS.md`, D13.
+
 ## 4. How to evaluate it yourself (about 10 minutes)
 
 1. `make run`: read the pass bars at the end of the output, then open `reports/report.html`.
@@ -124,7 +146,7 @@ Not everything improved. Stress scenarios (`make stress`): static 90% coverage a
 ## 5. Known limitations (say these before an interviewer finds them)
 * Results are on simulated data; the simulator encodes my assumptions about the market.
 * Ranges target traded prices (including print noise), so they over-cover the noise-free true value
-  (0.945 at the 90% level).
+  (0.97 at the 90% level).
 * Regime-switch world: static 90% coverage 0.85 and worst group 0.81 miss pass bars (2 of 40 checks); adaptive coverage 0.90.
 * Small positive bias (≈ +0.3 to +0.6 bp after the online correction): the model still under-reacts to persistent trends.
 * After a sector crash static coverage falls to 0.73 for the rest of the window; adaptive conformal restores 0.90 within about a week.

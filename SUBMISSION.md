@@ -2,7 +2,7 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `9e9a36f` (this commit)
+**Target Commit Hash:** `815c004` (this commit)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year. A desk still needs a daily fair value and an honest
@@ -32,13 +32,14 @@ CSV → validation → pricing → market state → features → models → conf
   released only on peer confirmation).
 * **Models:** LightGBM (fast, deterministic) for residual and difficulty σ̂, on disjoint windows; anchor-only
   fallback for short histories.
-* **Online correction:** + 0.5 × decayed mean error of prints on strictly earlier days; per-bond Kalman
-  filter features (staleness, noise).
+* **State-space features:** per-bond Kalman filter; joint filter (rating-bucket factor + issuer + bond
+  states) so a sibling's print informs a silent bond.
+* **Online correction:** + 0.5 × decayed mean error of strictly earlier days; σ̂ × volatility factor.
 * **Ranges:** score (y−μ̂)/σ̂; split-conformal quantiles per liquidity group, asymmetric (small tails shrunk),
   finite-sample corrected, nested; adaptive conformal (ACI) under drift.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (83 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+Tested (88 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
 positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
 shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed threads and a solver
 that freezes converged rows make results independent of batching.
@@ -50,28 +51,27 @@ Only worlds unused in development.
 
 | Sample market (seed 2026), test window | Model | Best baseline |
 |---|---|---|
-| Spread MAE | **11.3 bp** | 15.5 bp |
-| 90% coverage / width | **0.903 / 48.0 bp** | 0.894 / 61.8 bp |
+| Spread MAE | **10.0 bp** | 15.5 bp |
+| 90% coverage / width | **0.913 / 45.1 bp** | 0.894 / 61.8 bp |
 | 99% coverage | 0.993 | 0.991 |
-| Interval score (90%) | **60.1** | 81.6 |
+| Interval score (90%) | **55.2** | 81.6 |
 
-* Gain 3.8–4.6 bp (day-block bootstrap 95%); Diebold-Mariano p = 8e-57.
-* Very stale bonds 15.5 bp / 0.91; unseen issuers 0.88; bad-print screen 15/15 caught, 1 false alarm in 10,053.
-* Seeds 101–105: MAE 10.4–11.2 vs 14.1–14.7. Sector crash: static 0.76, ACI 0.90. 38/40 pass bars
-  (misses: regime-switch static 0.85, worst group 0.81; ACI 0.90).
-* Round 2 vs round 1, 12 sealed worlds: MAE 12.45 → 11.86 (better in 12/12), interval
-  score 74.3 → 71.8, same coverage.
-* vs alternatives (`docs/EVALUATION.md`): lowest MAE (11.5; linear 11.6, close; no-anchor 19.4); best
-  worst-world group coverage (0.81 vs 0.66 constant-width); CQR ~1% better interval score.
-* 7.8k bonds/s batch; 27 ms single bond; ~9 s end to end; cold build+run 33 s (GitHub CI).
+* Gain 5.0–5.9 bp (day-block bootstrap 95%); Diebold-Mariano p = 5e-85.
+* Very stale bonds 12.0 bp / 0.94; unseen issuers 0.88; bad-print screen 15/15 caught, 1 false alarm in 10,053.
+* Seeds 101–105: MAE 9.4–10.2 vs 14.1–14.7; 40/40 pass bars. Sector crash: static 0.85, ACI 0.91.
+* Round 3 vs round 2, 12 fresh sealed worlds: MAE 12.30 → 11.09 (better in 12/12), interval score
+  73.8 → 67.2, coverage 0.89 → 0.91 (rules fixed beforehand).
+* vs alternatives: no-anchor 18.9; linear correction ties LightGBM (10.3 vs 10.4); CQR 2% better
+  interval score.
+* 7.8k bonds/s batch; 31 ms single bond; ~11 s end to end; cold build+run ~35 s (GitHub CI).
 * AMD Ryzen 7 5800HS, 15 GB, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
-* 3× market (2,700 bonds, 29k trades): 21 s end to end, coverage 0.896.
+* 3× market (2,700 bonds, 29k trades): 22 s end to end, coverage 0.896.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 * The simulator gives ground truth but encodes my assumptions; real NSE/FBIL CSVs load unchanged.
-* Ranges target traded prices (with print noise), so they over-cover the true value (0.945 at 90%).
+* Ranges target traded prices (with print noise), so they over-cover the true value (0.97 at 90%).
 * Static conformal assumes exchangeability; ACI tracks shocks.
-* Residual bias +0.6 bp (under-reacts to trends); weekends-only holidays; no callables.
+* Weekends-only holidays; no callables.
 * 10× scale: per-day index loop and feature joins dominate. Remedy: incremental state, feature store,
   warm-started boosting.
 

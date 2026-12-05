@@ -107,3 +107,25 @@ To avoid overfitting to the worlds already reported, every idea was tried on **n
   coverage) and time-weighted calibration. None helped on the development worlds.
 * **Cost:** static coverage after a sector crash fell 0.77 → 0.76 and in a liquidity drought 0.89 → 0.88;
   adaptive coverage is unchanged.
+
+## D13. Third round: joint state-space filter features and volatility-scaled ranges
+Same discipline as D12: chosen on development worlds only (seed 42, seeds 50–56, the four stress
+scenarios on seed 42), acceptance rules written down before the sealed run, then one comparison on
+**12 fresh sealed worlds** (seeds 901–912; `docs/EVALUATION.md`, 3c).
+* **Joint state-space filter** (`joint.py`). The per-bond Kalman filter learns only from the bond's own
+  prints. This filter shares information: residual over the spread matrix = rating-bucket random walk +
+  issuer Ornstein-Uhlenbeck premium + bond Ornstein-Uhlenbeck basis + size-dependent noise, updated in
+  information-arrival order, so a print in one bond moves its silent siblings and its bucket.
+  Hyper-parameters maximise the likelihood of training-print innovations (small grid). Used as two
+  LightGBM features (filtered value minus anchor; filtered sd), not as the estimate: development MAE
+  12.94 → 11.95 bp (better in 8/8); the filter alone (12.46) was worse after a sector crash.
+* **Volatility-scaled ranges** (`online.py`, `OnlineScale`). Narrower ranges were hit harder by sudden
+  shocks (first sealed attempt, seeds 801–812: crash coverage −0.020, failing the pre-set rule by 0.0001,
+  so it was not merged). Sigma is now multiplied by sqrt(EWMA of squared standardised errors on strictly
+  earlier days), clipped to [0.5, 4] in variance; conformal scores are calibrated with the multiplier
+  included. Development worlds: worst shock coverage 0.77 → 0.88 at a 0.5% wider calm-market interval
+  score. Half-life 20 days (5/10/40 tried; 20 tied best on worst-case shock coverage, better shock score).
+* **Sealed result (12 worlds):** MAE 12.30 → 11.09 bp (better in 12/12, Diebold-Mariano p < 0.05 in 12),
+  90% coverage 0.889 → 0.908, worst group 0.857 → 0.879, interval score 73.8 → 67.2, sector-crash
+  coverage 0.79 → 0.89. **Cost:** about 2 s more per run; in one of the 12 worlds the worst liquidity
+  group fell 0.86 → 0.81.
