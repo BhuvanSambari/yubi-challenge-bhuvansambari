@@ -2,12 +2,12 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `4a78191` (this commit)
+**Target Commit Hash:** `ea57c8b` (this commit)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year. A desk still needs a daily fair value and an honest
 90% range that contains the realised value 90% of the time, including for stale bonds, unseen issuers and
-after shocks. True values are unobservable, so I evaluate on a simulated Indian market with hidden fair values.
+after shocks. True values are unobservable, so I evaluate on a simulated market with hidden fair values.
 
 ## 2. Solution Approach with Use Case
 A risk analyst marking a portfolio:
@@ -24,14 +24,14 @@ CLI plus a self-contained `report.html` (calibration, liquidity, baselines, stre
 exit code 2.
 
 ## 4. System Architecture & Technical Approach
-CSV → validation → pricing → market state → features → models → conformal → price ranges.
+CSV → validation → pricing → market state → features → models → conformal ranges.
 * **Pricing:** SEBI Act/Act (29-Feb rule), holiday rules, XIRR yield; vectorised Newton with Brent fallback;
   QuantLib parity 1e-9.
 * **Curve:** daily Nelson-Siegel-Svensson; spread = yield − curve(τ).
 * **Market state:** robust daily indices per rating bucket/sector; bad-print screen (150 bp vs peers,
   released only on peer confirmation).
 * **Models:** LightGBM (fast, deterministic) for residual and difficulty σ̂, on disjoint windows; anchor-only
-  fallback for short histories.
+  fallback.
 * **State-space features:** per-bond Kalman filter; joint filter (rating-bucket factor + issuer + bond
   states) so a sibling's print informs a silent bond.
 * **Online correction:** + 0.5 × decayed mean error of strictly earlier days; σ̂ × volatility factor.
@@ -64,7 +64,7 @@ Only worlds unused in development.
 * vs alternatives: no-anchor 18.9; linear correction ties LightGBM (10.3 vs 10.4); CQR 2% better
   interval score.
 * 7.4k bonds/s batch; 31 ms single bond; ~11 s end to end; cold build+run ~35 s (GitHub CI).
-* AMD Ryzen 7 5800HS, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
+* x86 (AMD Ryzen 7 5800HS), Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades. ARM64: 10.06 bp / 0.904.
 * 3× market (2,700 bonds, 29k trades): ~25 s end to end, coverage 0.894.
 
 ## 7. Trade-Off Analysis & Scalability Limits

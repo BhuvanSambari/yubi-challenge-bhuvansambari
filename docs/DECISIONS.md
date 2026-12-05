@@ -133,3 +133,6 @@ scenarios on seed 42), acceptance rules written down before the sealed run, then
   (far below print noise). Without it, last-bit differences in vectorised `exp`/`pow` (AVX2 vs AVX-512)
   moved LightGBM splits: coverage 0.912 on my laptop vs 0.901 on a GitHub runner. Checked by hashing 16
   intermediate arrays on my AMD Ryzen and on Intel Xeon and two AMD EPYC runners: all identical.
+  ARM64 (CI runner) uses different `libm`/SIMD code, so its results differ slightly (MAE 10.06 vs 10.03 bp,
+  coverage 0.904 vs 0.909) but pass every bar; making ARM bit-identical would need rounding inside the
+  curve and yield solvers, which I judged not worth the risk before the deadline.

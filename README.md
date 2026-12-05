@@ -55,6 +55,8 @@ Bad-print screen vs hidden labels: 15/15 injected bad prints caught, 1 false ala
 Across 5 more unseen seeds: MAE 9.4–10.2 bp vs 14.1–14.7 bp, 90% coverage 0.91–0.92; all 40 pass bars met
 across the 8 extra worlds (tightest: wide-spread world, worst liquidity group 0.854 vs the 0.85 bar).
 All pre-registered pass bars are in `config/evaluation.toml`; results per world in `reports/full/full_summary.md`.
+Numbers above are from x86 (Intel/AMD), where they are identical on every machine tested. On ARM64 (e.g. Apple
+Silicon, CI runner) the math libraries round last digits differently: MAE 10.06 bp, 90% coverage 0.904, all pass bars met.
 
 **Against alternative algorithms** (mean of 6 unseen worlds, `make benchmark`): the anchor-plus-correction design
 beats anchor-only (15.9 bp) and LightGBM without an anchor (18.9 bp) everywhere. With the state-space features
