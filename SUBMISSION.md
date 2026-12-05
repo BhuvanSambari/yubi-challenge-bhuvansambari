@@ -2,7 +2,7 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `7efc2bd` (this commit)
+**Target Commit Hash:** `fe4b975` (this commit)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year. A desk still needs a daily fair value and an honest
@@ -63,7 +63,7 @@ Only worlds unused in development.
   score 74.3 → 71.8, same coverage.
 * vs alternatives (`docs/EVALUATION.md`): lowest MAE (11.5; linear 11.6, close; no-anchor 19.4); best
   worst-world group coverage (0.81 vs 0.66 constant-width); CQR ~1% better interval score.
-* 7.8k bonds/s batch; 27 ms single bond; ~9 s end to end; cold build+run 35 s (GitHub CI).
+* 7.8k bonds/s batch; 27 ms single bond; ~9 s end to end; cold build+run 33 s (GitHub CI).
 * AMD Ryzen 7 5800HS, 15 GB, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
 * 3× market (2,700 bonds, 29k trades): 21 s end to end, coverage 0.896.
 
