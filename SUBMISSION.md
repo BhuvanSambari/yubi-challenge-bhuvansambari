@@ -2,7 +2,7 @@
 **Candidate Name:** Bhuvan Sambari
 **Institution & Roll Identifier:** VIT | 23BRS1189
 **GitHub Repository Link:** https://github.com/BhuvanSambari/yubi-challenge-bhuvansambari
-**Target Commit Hash:** `60b6a73` (this commit)
+**Target Commit Hash:** `4a78191` (this commit)
 
 ## 1. Problem Definition
 Most Indian corporate bonds trade a few times a year. A desk still needs a daily fair value and an honest
@@ -39,7 +39,7 @@ CSV → validation → pricing → market state → features → models → conf
   finite-sample corrected, nested; adaptive conformal (ACI) under drift.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (88 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+Tested (89 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
 positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
 shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed threads and a solver
 that freezes converged rows make results independent of batching.

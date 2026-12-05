@@ -57,6 +57,19 @@ def test_bad_rows_rejected_with_reasons_not_crash(world_copy):
     assert rej["900006"] == "exact duplicate print"
 
 
+def test_text_trade_ids_do_not_break_the_screen_scoring(world_copy, tmp_path):
+    """Extra prints with text ids ("NSE-...") next to numeric ids in the answer key must not crash the run."""
+    import json
+
+    t = pd.read_csv(world_copy / "trades.csv")
+    extra = t.iloc[:3].assign(trade_id=["NSE-1", "NSE-2", "NSE-3"])
+    pd.concat([t, extra.assign(trade_date="1990-01-01")]).to_csv(world_copy / "trades.csv", index=False)
+    out = tmp_path / "out"
+    assert main(["run", "--data", str(world_copy), "--out", str(out)]) == 0
+    screen = json.loads((out / "metrics.json").read_text())["data_quality"]["screen_vs_truth"]
+    assert screen["clean_prints"] > 0
+
+
 def test_missing_required_column_is_a_clear_error(world_copy):
     pd.read_csv(world_copy / "trades.csv").drop(columns=["size_cr"]).to_csv(world_copy / "trades.csv", index=False)
     with pytest.raises(DataError, match="size_cr"):

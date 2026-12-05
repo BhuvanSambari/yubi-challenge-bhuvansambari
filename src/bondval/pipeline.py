@@ -287,8 +287,9 @@ def evaluate(md: MarketData, data_dir: Path | None = None, seed: int = 0, protoc
     }
     tt_path = Path(data_dir) / "truth" / "trade_truth.csv" if data_dir else None
     if tt_path is not None and tt_path.exists():  # simulation only: score the bad-print screen
-        tt = pd.read_csv(tt_path, usecols=["trade_id", "is_fat_finger"])
-        st = engine.state.trades.merge(tt, on="trade_id", how="inner")
+        tt = pd.read_csv(tt_path, usecols=["trade_id", "is_fat_finger"], dtype={"trade_id": str})
+        st = engine.state.trades.assign(trade_id=engine.state.trades["trade_id"].astype(str))
+        st = st.merge(tt, on="trade_id", how="inner")  # ids compared as text: real ids are often "NSE-..."
         flagged = st["status"].isin(["quarantined", "rejected_implausible"])
         bad = st["is_fat_finger"].astype(bool)
         res["data_quality"]["screen_vs_truth"] = {
