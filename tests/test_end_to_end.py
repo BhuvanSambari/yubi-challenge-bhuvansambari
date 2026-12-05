@@ -104,3 +104,11 @@ def test_snapshot_or_few_days_of_data_is_a_clean_input_error(tmp_path, capsys, n
     assert main(["run", "--data", str(snap), "--out", str(tmp_path / "out")]) == 2
     err = capsys.readouterr().err
     assert "input error" in err and "Traceback" not in err
+
+
+@pytest.mark.slow
+def test_value_command_explains_one_bond(small_world, capsys):
+    v = pd.read_csv(small_world / "trades.csv")["isin"].value_counts().index[0]  # an actively traded bond
+    assert main(["value", "--data", str(small_world), "--isin", v]) == 0
+    out = capsys.readouterr().out
+    assert "anchor:" in out and "clean price" in out and "90%:" in out

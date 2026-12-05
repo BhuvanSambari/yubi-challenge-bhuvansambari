@@ -26,7 +26,7 @@
 | Oracle parity | 80 QuantLib golden cases (dirty price, duration, yield) + live QuantLib check |
 | Properties (Hypothesis) | yield↔price round trip; price positive, falling and convex in yield; ranges nested |
 | Curve | NSS fit within 0.5 bp; latest-curve lookup never looks ahead |
-| Input contract | aliases and % units; each bad-row type rejected with its reason; clear fatal errors |
+| Input contract | aliases and % units; messy real-world formats (DD-MM-YYYY, `;`/tab, cp1252, `Semi-Annual`, `10Y`, agency-prefixed ratings, per-bond prices) load identically; each bad-row type rejected with its reason; clear fatal errors; `value` refuses unknown ISINs, bad, pre-data and post-maturity dates with exit 2 |
 | Conformal | order statistics; coverage on exchangeable data over 40 seeds; pooling; ACI after a shift; MAPIE match |
 | Invariants | no look-ahead (bit-exact); manipulation-resistant; deterministic; input-order invariant; +50 bp metamorphic shift; ordered and finite outputs; engine never imports simulator |
 | Improvements | online bias uses only strictly earlier days and matches a hand-computed EWMA; Kalman parameters use training prints only; filter uncertainty grows with staleness; shrunk tails nested and finite; adaptive ranges nested |

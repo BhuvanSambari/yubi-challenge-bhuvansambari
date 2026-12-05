@@ -102,8 +102,28 @@ def cmd_value(args) -> int:
         why = md.rejected.loc[(md.rejected["source"] == "bonds") & (md.rejected["key"] == args.isin), "reason"]
         print(f"cannot value {args.isin}: {why.iloc[0] if len(why) else 'ISIN not found in bonds.csv'}", file=sys.stderr)
         return 2
+    day = None
+    if args.date:
+        parsed = pd.to_datetime(args.date, errors="coerce")
+        if pd.isna(parsed):
+            print(f"cannot value {args.isin}: --date {args.date!r} is not a date (use YYYY-MM-DD)", file=sys.stderr)
+            return 2
+        day = int(np.datetime64(parsed.date(), "D").astype(np.int64))
+    bond = md.bonds.loc[md.bonds["isin"] == args.isin].iloc[0]
+    first_curve = md.gov["date"].min()
+    last = md.gov["date"].max() + pd.Timedelta(days=1)
+    when = last if day is None else pd.to_datetime(day, unit="D")
+    problem = (
+        f"date precedes the first government curve ({first_curve.date()})" if when < first_curve
+        else f"bond is not issued until {bond['issue_date'].date()}" if when < bond["issue_date"]
+        else f"bond matured on {bond['maturity_date'].date()}" if when >= bond["maturity_date"]
+        else None
+    )
+    if problem:
+        print(f"cannot value {args.isin} on {when.date()}: {problem}", file=sys.stderr)
+        return 2
     engine = evaluate(md, None, run_aci=False)["engine"]
-    day = int(engine.state.calendar[-1]) + 1 if not args.date else int(np.datetime64(args.date, "D").astype(np.int64))
+    day = int(engine.state.calendar[-1]) + 1 if day is None else day
     v = engine.value(np.array([args.isin]), np.array([day])).iloc[0]
     kinds = {0: "own last trade + market move", 1: "issuer's latest trade, tenor-adjusted", 2: "rating x sector segment level"}
     print(f"{v['isin']}  {pd.to_datetime(day, unit='D').date()}  issuer {v['issuer_id']}  sector {v['sector']}")
@@ -111,6 +131,9 @@ def cmd_value(args) -> int:
     print(f"spread {v['spread_bps']:.1f} bp  (90%: {v['spread_lo_90']:.1f} .. {v['spread_hi_90']:.1f})")
     print(f"clean price {v['clean_price']:.4f}  (90%: {v['price_lo_90']:.4f} .. {v['price_hi_90']:.4f};  99%: {v['price_lo_99']:.4f} .. {v['price_hi_99']:.4f})")
     print(f"flags: {v['flags'] or 'none'}")
+    gap = day - int(engine.state.calendar[-1])
+    if gap > 30:
+        print(f"note: {gap} days after the last market data; no newer trades or curves are reflected", file=sys.stderr)
     return 0
 
 

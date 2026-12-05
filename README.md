@@ -28,7 +28,7 @@ timed in CI and must stay under 180 s. Outputs land in `reports/`.
 | `make run` | build + fit + evaluate + value every bond + write reports |
 | `make run SEED=999` | same, on a **brand-new simulated market** generated with that seed |
 | `make run DATA=/path/to/folder` | same, on **your own market data** (format below) |
-| `make test` | full test suite inside the container (66 tests; property tests generate 60–150 cases each) |
+| `make test` | full test suite inside the container (82 tests; property tests generate 60–150 cases each) |
 | `make stress` | four shock scenarios, static vs adaptive conformal |
 | `make full` | 5 unseen seeds + 3 "sealed" market types (summary in `reports/full/`) |
 | `make benchmark` | our design vs 6 alternative algorithms on 6 unseen worlds (`reports/benchmark/`) |
@@ -101,11 +101,19 @@ Details and reasoning: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 ## Input format
 
 A directory with four CSV files. Column names are case-insensitive and common alternatives are accepted
-(`price`, `date`, `coupon_rate`, ...). Coupons and yields may be decimals or percentages.
+(`price`, `Trade Date`, `coupon_rate`, ...). Real-world formats load as-is (a test rewrites the sample
+market this way and checks it loads identically):
+
+* dates `2024-03-31`, `31-03-2024`, `31/03/2024` or `31-Mar-2024` (day/month order inferred; if every
+  date is ambiguous, Indian day-first is assumed and reported)
+* coupons and yields as `0.0825`, `8.25` or `8.25%`; numbers with thousands separators (`1,01,250.50`)
+* frequency `2` or `Semi-Annual`; tenors `5`, `6M`, `10Y`; ratings `CRISIL AA+ (Stable)`, `[ICRA]AA`, `IND A-`
+* comma, semicolon, tab or pipe separated; UTF-8 or Excel (cp1252) encoding
+* prices per ₹100 of face, or per bond if `face_value` is given (e.g. 1,01,250 on a ₹1 lakh face)
 
 | File | Required columns | Optional |
 |---|---|---|
-| `bonds.csv` | isin, issuer_id, sector, coupon, frequency, issue_date, maturity_date | issue_size_cr, instrument_type, callable, rating |
+| `bonds.csv` | isin, issuer_id, sector, coupon, frequency, issue_date, maturity_date | issue_size_cr, instrument_type, callable, rating, face_value |
 | `trades.csv` | isin, trade_date, clean_price, size_cr | trade_id |
 | `gov_curve.csv` | date, tenor_years, yield | |
 | `ratings.csv` | date, issuer_id, rating | (optional if `bonds.csv` has `rating`) |
@@ -129,7 +137,7 @@ after adaptive re-tuning (`*_adaptive`), flags such as
 
 ## Testing
 
-`make test` runs 66 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
+`make test` runs 82 tests (property-based ones generate 60–150 cases each): SEBI convention cases worked by hand, QuantLib parity (golden fixtures
 plus a live check), property-based tests (price falls as yield rises, ranges nest), a bit-exact
 no-look-ahead test, a manipulation test, metamorphic tests, coverage across seeds, a MAPIE cross-check,
 input-validation cases and the submission checks. How to check it yourself: [`docs/TESTING.md`](docs/TESTING.md).

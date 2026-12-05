@@ -36,3 +36,19 @@ jobs:
           grep -q "pass bars" run.log
       - name: Test suite inside the container
         run: make test
+
+  # Reviewers on Apple Silicon or ARM servers: same one command on an ARM64 host.
+  # GitHub provides these runners for public repositories only.
+  docker-arm64:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: make run on ARM64 must finish within 180 s
+        run: |
+          start=$(date +%s)
+          make run | tee run.log
+          elapsed=$(( $(date +%s) - start ))
+          echo "build+run took ${elapsed}s"
+          grep -q "\[PASS\] coverage_90" run.log
+          test "$elapsed" -lt 180

@@ -13,7 +13,9 @@ clear message, exit code 2) only when a whole file or a required column is unusa
 
 from __future__ import annotations
 
+import io
 import logging
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -46,11 +48,21 @@ ALIASES = {
     "tenor_years": ["tenor", "maturity_years"],
     "yield": ["yld", "ytm", "rate"],
     "rating": ["credit_rating", "rating_grade"],
+    "face_value": ["face", "par", "par_value", "facevalue"],
 }
+
+FREQ_WORDS = {
+    "annual": 1, "annually": 1, "yearly": 1, "a": 1, "y": 1,
+    "semiannual": 2, "semiannually": 2, "halfyearly": 2, "biannual": 2, "s": 2, "h": 2,
+    "quarterly": 4, "q": 4, "monthly": 12, "m": 12,
+}
+UNSUPPORTED_INSTRUMENT = re.compile(r"float|frn|variable|amorti|step|index|inflation|perpetual|convertible|callable")
+AGENCIES = re.compile(r"INDIA RATINGS|CRISIL|ICRA|CARE|BRICKWORK|BWR|ACUITE|FITCH|INFOMERICS|IVR|\bIND\b")
+RATING_TOKEN = re.compile(r"(?<![A-Z])(AAA|AA|BBB|BB|A|B|C|D)([+-])?(?![A-Z0-9])")
 
 
 OPTIONAL = {
-    "bonds": ["issue_size_cr", "instrument_type", "callable", "rating"],
+    "bonds": ["issue_size_cr", "instrument_type", "callable", "rating", "face_value"],
     "trades": ["trade_id"],
     "gov_curve": [],
     "ratings": [],
@@ -72,7 +84,7 @@ class MarketData:
 
 
 def _canonical(df: pd.DataFrame, kind: str) -> pd.DataFrame:
-    df = df.rename(columns=lambda c: str(c).strip().lower().replace(" ", "_"))
+    df = df.rename(columns=lambda c: re.sub(r"[\s\-./]+", "_", str(c).strip().lower().lstrip("\ufeff")).strip("_"))
     wanted = set(REQUIRED[kind]) | set(OPTIONAL[kind])
     for canon, alts in ALIASES.items():
         if canon in wanted and canon not in df.columns:
@@ -91,21 +103,78 @@ def _read(path: Path, kind: str, optional: bool = False) -> pd.DataFrame | None:
         if optional:
             return None
         raise DataError(f"required input file not found: {path}")
+    raw = path.read_bytes()
     try:
-        df = pd.read_csv(path)
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")  # Excel exports on Windows
+    header = text.split("\n", 1)[0]
+    sep = max([",", ";", "\t", "|"], key=header.count)
+    try:
+        df = pd.read_csv(io.StringIO(text), sep=sep, skipinitialspace=True)
     except pd.errors.EmptyDataError as exc:
         raise DataError(f"{path.name} is empty") from exc
+    except pd.errors.ParserError as exc:
+        raise DataError(f"{path.name} is not a readable CSV: {str(exc).splitlines()[0]}") from exc
     if df.empty:
         raise DataError(f"{path.name} has a header but no rows")
     return _canonical(df, kind)
 
 
-def _to_date(s: pd.Series) -> pd.Series:
-    return pd.to_datetime(s, errors="coerce", dayfirst=False).dt.normalize()
+def _to_date(s: pd.Series, what: str = "dates", notes: list[str] | None = None) -> pd.Series:
+    """ISO dates first; otherwise DD/MM/YYYY vs MM/DD/YYYY decided from the data (a field > 12 settles
+    it; if every value is ambiguous, Indian day-first is assumed and noted); then any other format."""
+    if pd.api.types.is_datetime64_any_dtype(s):
+        return s.dt.normalize()
+    txt = s.astype("string").str.strip()
+    n = int(txt.notna().sum())
+    iso = pd.to_datetime(txt, format="ISO8601", errors="coerce")
+    if n == 0 or iso.notna().sum() >= 0.95 * n:
+        return iso.dt.normalize()
+    parts = txt.str.extract(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$").astype(float)
+    if parts[0].notna().sum() >= 0.95 * n:
+        day_first_seen, month_first_seen = (parts[0] > 12).any(), (parts[1] > 12).any()
+        dayfirst = not (month_first_seen and not day_first_seen)
+        if not day_first_seen and not month_first_seen and notes is not None:
+            notes.append(f"{what}: day/month order ambiguous; assumed DD/MM/YYYY")
+        out = pd.to_datetime(txt, dayfirst=dayfirst, format="mixed", errors="coerce")
+    else:
+        out = pd.to_datetime(txt, dayfirst=True, format="mixed", errors="coerce")
+    return out.dt.normalize()
+
+
+def _num(s: pd.Series) -> pd.Series:
+    """Numbers that may carry thousands separators, % signs or stray spaces."""
+    if pd.api.types.is_numeric_dtype(s):
+        return s.astype(float)
+    clean = s.astype("string").str.replace(r"[,%\s₹]", "", regex=True)
+    return pd.to_numeric(clean, errors="coerce").astype("float64")
+
+
+def _frequency(s: pd.Series) -> pd.Series:
+    num = _num(s)
+    words = s.astype("string").str.lower().str.replace(r"[^a-z]", "", regex=True).map(FREQ_WORDS)
+    return num.fillna(words.astype("float64")).astype("float64")
+
+
+def _tenor_years(s: pd.Series) -> pd.Series:
+    """Tenor in years from 5, 5.0, '10Y', '6M', '91D', '2W', '10 yr'."""
+    if pd.api.types.is_numeric_dtype(s):
+        return s.astype(float)
+    m = s.astype("string").str.upper().str.extract(r"^\s*([\d.]+)\s*([DWMY])?")
+    unit = m[1].map({"D": 1 / 365, "W": 7 / 365, "M": 1 / 12, "Y": 1.0}).fillna(1.0)
+    return (pd.to_numeric(m[0], errors="coerce") * unit.astype("float64")).astype("float64")
+
+
+def normalise_rating(x) -> str:
+    """'CRISIL AA+ (Stable)', '[ICRA]AA', 'IND AA-/Positive', 'AA (CE)' -> 'AA+', 'AA', 'AA-', 'AA'."""
+    t = re.sub(r"\(.*?\)", " ", AGENCIES.sub(" ", str(x).upper()))
+    m = RATING_TOKEN.search(t)
+    return m.group(1) + (m.group(2) or "") if m else str(x).strip().upper()
 
 
 def _as_decimal_rate(s: pd.Series, what: str, notes: list[str]) -> pd.Series:
-    s = pd.to_numeric(s, errors="coerce")
+    s = _num(s)
     if s.dropna().median() > 1.0:  # quoted in percent (e.g. 8.25) -> decimal
         notes.append(f"{what} looked like percentages; divided by 100")
         s = s / 100.0
@@ -119,11 +188,11 @@ def load_market(directory: str | Path) -> MarketData:
 
     # ---- bonds ---------------------------------------------------------------------
     bonds = _read(d / "bonds.csv", "bonds")
-    bonds["isin"] = bonds["isin"].astype(str).str.strip()
+    bonds["isin"] = bonds["isin"].astype(str).str.strip().str.upper()
     bonds["coupon"] = _as_decimal_rate(bonds["coupon"], "coupon", notes)
-    bonds["frequency"] = pd.to_numeric(bonds["frequency"], errors="coerce")
-    bonds["issue_date"] = _to_date(bonds["issue_date"])
-    bonds["maturity_date"] = _to_date(bonds["maturity_date"])
+    bonds["frequency"] = _frequency(bonds["frequency"])
+    bonds["issue_date"] = _to_date(bonds["issue_date"], "bonds.issue_date", notes)
+    bonds["maturity_date"] = _to_date(bonds["maturity_date"], "bonds.maturity_date", notes)
     bonds["sector"] = bonds["sector"].fillna("UNKNOWN").astype(str)
     if "issue_size_cr" not in bonds:
         bonds["issue_size_cr"] = np.nan
@@ -145,10 +214,10 @@ def load_market(directory: str | Path) -> MarketData:
     reject_bonds(bonds["maturity_date"] <= bonds["issue_date"], "maturity on or before issue date")
     reject_bonds((bonds["coupon"] < 0) | (bonds["coupon"] > 0.5), "coupon outside [0%, 50%]")
     reject_bonds(
-        bonds["instrument_type"].astype(str).str.lower() != "fixed",
+        bonds["instrument_type"].fillna("fixed").astype(str).str.lower().str.contains(UNSUPPORTED_INSTRUMENT),
         "unsupported instrument (only fixed-coupon bullets are in scope)",
     )
-    reject_bonds(bonds["callable"].astype(str).str.lower().isin(["true", "1", "yes"]), "callable bond (embedded option out of scope)")
+    reject_bonds(bonds["callable"].astype(str).str.strip().str.lower().isin(["true", "1", "1.0", "yes", "y", "t"]), "callable bond (embedded option out of scope)")
     bonds["frequency"] = bonds["frequency"].astype(int)
     bonds = bonds.reset_index(drop=True)
 
@@ -162,8 +231,8 @@ def load_market(directory: str | Path) -> MarketData:
             date=lambda x: x["issuer_id"].map(first)
         )
         notes.append("ratings.csv missing; using static bond ratings")
-    ratings["date"] = _to_date(ratings["date"])
-    ratings["rating"] = ratings["rating"].astype(str).str.strip().str.upper()
+    ratings["date"] = _to_date(ratings["date"], "ratings.date", notes)
+    ratings["rating"] = ratings["rating"].map(normalise_rating)
     ratings["notch"] = ratings["rating"].map(RATING_NOTCH)
     unknown = ratings["notch"].isna()
     if unknown.any():
@@ -172,8 +241,8 @@ def load_market(directory: str | Path) -> MarketData:
 
     # ---- government curve -------------------------------------------------------------
     gov = _read(d / "gov_curve.csv", "gov_curve")
-    gov["date"] = _to_date(gov["date"])
-    gov["tenor_years"] = pd.to_numeric(gov["tenor_years"], errors="coerce")
+    gov["date"] = _to_date(gov["date"], "gov_curve.date", notes)
+    gov["tenor_years"] = _tenor_years(gov["tenor_years"])
     gov["yield"] = _as_decimal_rate(gov["yield"], "gov yield", notes)
     bad = gov[["date", "tenor_years", "yield"]].isna().any(axis=1) | (gov["tenor_years"] <= 0)
     if bad.any():
@@ -184,10 +253,19 @@ def load_market(directory: str | Path) -> MarketData:
     trades = _read(d / "trades.csv", "trades")
     if "trade_id" not in trades:
         trades["trade_id"] = np.arange(len(trades))
-    trades["isin"] = trades["isin"].astype(str).str.strip()
-    trades["trade_date"] = _to_date(trades["trade_date"])
-    trades["clean_price"] = pd.to_numeric(trades["clean_price"], errors="coerce")
-    trades["size_cr"] = pd.to_numeric(trades["size_cr"], errors="coerce")
+    trades["isin"] = trades["isin"].astype(str).str.strip().str.upper()
+    trades["trade_date"] = _to_date(trades["trade_date"], "trades.trade_date", notes)
+    trades["clean_price"] = _num(trades["clean_price"])
+    trades["size_cr"] = _num(trades["size_cr"])
+    if "face_value" in bonds:
+        # prices quoted per bond (e.g. 1,01,250 on a 1 lakh face) -> per 100 of face
+        face = trades["isin"].map(_num(bonds.set_index("isin")["face_value"]))
+        # decided per bond from its median print, so a single fat-finger print is rescaled with the rest
+        typical = trades.groupby("isin")["clean_price"].transform("median")
+        per_bond = (face > 100) & (typical > 2.5 * 100) & (typical > 0.4 * face)
+        if per_bond.any():
+            notes.append(f"{int(per_bond.sum())} trade prices quoted per bond; rescaled to per 100 of face")
+            trades.loc[per_bond, "clean_price"] = trades.loc[per_bond, "clean_price"] / face[per_bond] * 100
 
     def reject_trades(mask: pd.Series, reason: str) -> None:
         nonlocal trades

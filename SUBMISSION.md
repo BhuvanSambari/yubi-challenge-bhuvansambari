@@ -17,14 +17,14 @@ A risk analyst marking a portfolio:
 3. Wide range = caution; `bondval value --isin X` explains it.
 
 Trade-offs: model **spreads** (rates and credit separated); learn a **residual on a rule-based anchor**
-(trees cannot extrapolate levels); **conformal** ranges (distribution-free guarantee) instead of assumed normal errors.
+(trees cannot extrapolate levels); **conformal** ranges (distribution-free) instead of assumed normal errors.
 
 ## 3. User Interface Design
 CLI plus a self-contained `report.html` (calibration, liquidity, baselines, stress). Input errors: one line,
 exit code 2.
 
 ## 4. System Architecture & Technical Approach
-CSV → validation → pricing → market state → point-in-time features → models → conformal → price ranges.
+CSV → validation → pricing → market state → features → models → conformal → price ranges.
 * **Pricing:** SEBI Act/Act (29-Feb rule), holiday rules, XIRR yield; vectorised Newton with Brent fallback;
   QuantLib parity 1e-9.
 * **Curve:** daily Nelson-Siegel-Svensson; spread = yield − curve(τ).
@@ -38,15 +38,15 @@ CSV → validation → pricing → market state → point-in-time features → m
   finite-sample corrected, nested; adaptive conformal (ACI) under drift.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Tested (66 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
+Tested (82 tests): no look-ahead (bit-exact); ranges ordered, nested, finite, contain the point; price
 positive, decreasing, convex in yield (Hypothesis); +50 bp input shift ⇒ +50 bp output; same output for
 shuffled input and fixed seed; engine never imports the simulator. Concurrency: fixed threads and a solver
 that freezes converged rows make results independent of batching.
 Edge/adversarial: manipulative prints (0.2 cr, 250 bp off: value moves < 2 bp), zero-coupon, stubs, leap
-years, unknown ISINs, callables rejected, missing columns, small markets.
+years, unknown ISINs, callables rejected, messy real-world CSVs (DD-MM-YYYY, `CRISIL AA+`), small markets.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Only worlds unused in development (dev = seed 42).
+Only worlds unused in development.
 
 | Sample market (seed 2026), test window | Model | Best baseline |
 |---|---|---|
@@ -59,25 +59,26 @@ Only worlds unused in development (dev = seed 42).
 * Very stale bonds 15.5 bp / 0.91; unseen issuers 0.88; bad-print screen 15/15 caught, 1 false alarm in 10,053.
 * Seeds 101–105: MAE 10.4–11.2 vs 14.1–14.7. Sector crash: static 0.76, ACI 0.90. 38/40 pass bars
   (misses: regime-switch static 0.85, worst group 0.81; ACI 0.90).
-* Second round vs first version on 12 sealed worlds: MAE 12.45 → 11.86 (better in 12/12), interval
+* Round 2 vs round 1, 12 sealed worlds: MAE 12.45 → 11.86 (better in 12/12), interval
   score 74.3 → 71.8, same coverage.
 * vs alternatives (`docs/EVALUATION.md`): lowest MAE (11.5; linear 11.6, close; no-anchor 19.4); best
   worst-world group coverage (0.81 vs 0.66 constant-width); CQR ~1% better interval score.
 * 7.8k bonds/s batch; 27 ms single bond; ~9 s end to end; cold build+run 35 s (GitHub CI).
 * AMD Ryzen 7 5800HS, 15 GB, Python 3.13.18, Docker 29, 4 threads; 900 bonds, 2 years, ~10k trades.
+* 3× market (2,700 bonds, 29k trades): 21 s end to end, coverage 0.896.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 * The simulator gives ground truth but encodes my assumptions; real NSE/FBIL CSVs load unchanged.
 * Ranges target traded prices (with print noise), so they over-cover the true value (0.945 at 90%).
 * Static conformal assumes exchangeability; ACI tracks shocks.
-* Small residual bias (+0.6 bp) from under-reacting to trends; weekends-only holidays; no callables.
-* 10× scale: per-day index loop and feature joins dominate. Remedy: incremental daily state, feature
-  store, warm-started boosting.
+* Residual bias +0.6 bp (under-reacts to trends); weekends-only holidays; no callables.
+* 10× scale: per-day index loop and feature joins dominate. Remedy: incremental state, feature store,
+  warm-started boosting.
 
 ## 8. AI Assistance Audit Log
 Tool: Claude Code (Claude Opus 5.5). Full log: `docs/AI_AUDIT_LOG.md`.
-1. Wrong QuantLib `duration` overload: crashed; fixed.
+1. Wrong QuantLib `duration` overload (crashed).
 2. One global column-alias table: `ratings.csv` lost `date`; aliases now per file.
 3. **Newton solver kept iterating converged rows** (batch-dependent results); my no-look-ahead test caught it.
-4. `hasattr(df, "to_markdown")` did not catch missing `tabulate`; replaced with a plain writer.
-5. Kalman noise scale used a median over future prints (look-ahead); the no-look-ahead test caught it.
+4. A `hasattr` check missed the optional `tabulate` package (crash).
+5. Kalman noise scale used future prints (look-ahead); the no-look-ahead test caught it.
